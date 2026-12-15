@@ -71,7 +71,8 @@ export type ImageConversionJob = {
 
 /**
  * The source's sound as small mono MP3 files of at most `chunkSeconds`
- * each, for speech recognition services that limit the size of a file.
+ * each, for speech recognition services that limit the size of a file. Cuts
+ * fall in quiet moments, so they do not split words.
  */
 export type AudioExtractionJob = {
   /** A local path or a URL. */

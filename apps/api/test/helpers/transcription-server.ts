@@ -1,7 +1,9 @@
 export type ReceivedTranscriptionRequest = {
   path: string
   authorization: string | null
-  /** The form fields sent with an audio file, without the file itself. */
+  /** The `xi-api-key` header, which ElevenLabs takes its key in. */
+  elevenLabsKey: string | null
+  /** The form fields sent with an audio file, without the file itself; repeated ones joined by commas. */
   fields: Record<string, string>
   fileName: string | null
 }
@@ -12,7 +14,7 @@ type TranscriptionAnswer = {
 }
 
 /**
- * A local server speaking OpenAI's transcription API. It records each
+ * A local server standing in for OpenAI's or ElevenLabs' transcription API. It records each
  * request, and answers each audio file with the next of `answers`, or the
  * last one once they run out; `/models` answers `modelsStatus`.
  */
@@ -28,6 +30,7 @@ export function startTranscriptionServer() {
       },
     ] as TranscriptionAnswer[],
     modelsStatus: 200,
+    modelsBody: { data: [] } as unknown,
     received,
     baseUrl: "",
     stop: () => http.stop(true),
@@ -38,24 +41,32 @@ export function startTranscriptionServer() {
     async fetch(request) {
       const path = new URL(request.url).pathname
       const authorization = request.headers.get("authorization")
+      const elevenLabsKey = request.headers.get("xi-api-key")
 
       if (request.method === "GET" && path === "/v1/models") {
-        received.push({ path, authorization, fields: {}, fileName: null })
+        received.push({
+          path,
+          authorization,
+          elevenLabsKey,
+          fields: {},
+          fileName: null,
+        })
 
-        return Response.json({ data: [] }, { status: server.modelsStatus })
+        return Response.json(server.modelsBody, { status: server.modelsStatus })
       }
 
       const form = await request.formData()
       const file = form.get("file")
       const fields = Object.fromEntries(
-        [...form.entries()]
-          .filter(([, value]) => typeof value === "string")
-          .map(([key, value]) => [key, String(value)])
+        [...new Set(form.keys())]
+          .filter((name) => name !== "file")
+          .map((name) => [name, form.getAll(name).join(",")])
       )
 
       received.push({
         path,
         authorization,
+        elevenLabsKey,
         fields,
         fileName: file instanceof File ? file.name : null,
       })
@@ -85,4 +96,20 @@ export const transcriptAnswer = (
   duration: segments.at(-1)?.end ?? 0,
   text: segments.map(({ text }) => text).join(""),
   segments: segments.map((segment, id) => ({ id, ...segment })),
+})
+
+/** An answer as ElevenLabs gives it: words timed back to back, with spaces between them. */
+export const elevenLabsAnswer = (
+  language: string,
+  words: { text: string; start: number; end: number }[]
+) => ({
+  language_code: language,
+  language_probability: 0.99,
+  text: words.map(({ text }) => text).join(" "),
+  words: words.flatMap((word, index) => [
+    ...(index > 0
+      ? [{ text: " ", start: word.start, end: word.start, type: "spacing" }]
+      : []),
+    { ...word, type: "word", logprob: -0.1 },
+  ]),
 })

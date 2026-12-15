@@ -121,7 +121,7 @@
       "name": "Enter a name.",
       "model": "Enter the model to use.",
       "base_url": "Enter the server's address, starting with http:// or https://.",
-      "api_key": "Enter your OpenAI API key.",
+      "api_key": "Enter your API key.",
       "auto_needs_provider": "Choose a provider to transcribe videos automatically.",
       "monthly_minute_limit": "Enter a whole number of minutes, or leave it empty for no limit."
     },
@@ -378,7 +378,7 @@
       "transcription_provider.endpoint_not_allowed": "The provider's address must be a public HTTPS address.",
       "transcription_provider.limit_reached": "Your organization has as many providers as it can have.",
       "transcription_provider.in_use": "Libraries still use this provider. Choose another one for them first.",
-      "transcription_provider.api_key_required": "OpenAI needs an API key.",
+      "transcription_provider.api_key_required": "This provider needs an API key.",
       "video.chapter_generation.not_configured": "This library has no chapter generation provider. Ask your organization's owner to choose one in the library's settings.",
       "video.chapter_generation.no_speech": "This caption track has no words to write chapters from.",
       "video.chapter_generation.provider_auth_failed": "The chapter generation provider refused its API key. Ask your organization's owner to check it.",
@@ -1710,11 +1710,11 @@
     "owner_only_title": "Only the owner can manage transcription providers",
     "owner_only_description": "Providers hold API keys, so only your organization's owner can see and change them.",
     "title": "Transcription providers",
-    "description": "Connect OpenAI, or a speech-to-text server of your own that speaks OpenAI's API, and choose it in any library to turn videos into captions.",
+    "description": "Connect ElevenLabs, OpenAI, or a speech-to-text server of your own that speaks OpenAI's API, and choose it in any library to turn videos into captions.",
     "key_hint": "key …{{hint}}",
     "empty": {
       "title": "No providers yet",
-      "description": "Connect OpenAI with an API key, or point OpenStream at your own Whisper server."
+      "description": "Connect ElevenLabs with an API key, or point OpenStream at your own Whisper server."
     },
     "columns": {
       "name": "Name",
@@ -1747,6 +1747,11 @@
       "unreachable": "The provider couldn't be reached."
     },
     "kinds": {
+      "elevenlabs": {
+        "label": "ElevenLabs",
+        "short": "ElevenLabs",
+        "description": "Transcribe with ElevenLabs Scribe, billed to your ElevenLabs account."
+      },
       "openai": {
         "label": "OpenAI",
         "short": "OpenAI",
@@ -1770,7 +1775,8 @@
       "no_limit": "No limit"
     },
     "hints": {
-      "openai": "Use whisper-1: it returns the timings captions need. Keys are stored encrypted and never shown again.",
+      "elevenlabs": "Use scribe_v3 for the most accurate words and timings. The API key needs access to speech to text. Keys are stored encrypted and never shown again.",
+      "openai": "OpenAI shuts down whisper-1 on February 26, 2027, and its newer models don't return the timings captions need. Choose ElevenLabs or your own server for longer use.",
       "openai_compatible": "Enter the address that /audio/transcriptions is below, usually ending in /v1. The API key is optional.",
       "address_changed": "Changing the address removes the saved API key. Enter it again if the new server needs one.",
       "monthly_limit": "Limits the minutes of audio sent to this provider each calendar month. A video counts with its full length as soon as its transcription is requested; failed transcriptions don't count. Requests that would pass the limit are refused, and automatic transcriptions are marked failed. Leave empty for no limit."
@@ -1778,6 +1784,10 @@
     "usage": {
       "with_limit": "{{used}} / {{limit}} min",
       "without_limit": "{{used}} min · no limit"
+    },
+    "openai_shutdown": {
+      "title": "OpenAI transcription stops on February 26, 2027",
+      "description": "OpenAI shuts down whisper-1 that day, and its newer models don't return the timings captions need. Connect ElevenLabs or your own server, then choose it in the libraries that use OpenAI. Existing captions stay."
     }
   },
   "chapter_generation": {

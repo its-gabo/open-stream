@@ -1,7 +1,10 @@
 import { match } from "ts-pattern"
-import { VIDEO_ENCODERS } from "../constants/media.constants"
+import {
+  AUDIO_LEVEL_WINDOW_SECONDS,
+  SPEECH_SAMPLE_RATE,
+  VIDEO_ENCODERS,
+} from "../constants/media.constants"
 import type {
-  AudioExtractionJob,
   HlsTranscodeJob,
   ImageCaptureJob,
   ImageConversionJob,
@@ -237,35 +240,66 @@ const SPEECH_AUDIO_ARGS = [
   "-ac",
   "1",
   "-ar",
-  "16000",
+  String(SPEECH_SAMPLE_RATE),
   "-c:a",
   "libmp3lame",
   "-b:a",
   "32k",
+  // Frames that do not borrow bits from earlier ones can be cut anywhere.
+  "-reservoir",
+  "0",
 ]
 
-/** Splits the sound into numbered chunks, listing each with its start in `listPath`. */
-export function buildAudioExtractionArgs(
-  job: AudioExtractionJob,
-  { listPath, chunkPattern }: { listPath: string; chunkPattern: string }
-) {
-  return [
-    ...COMMON_ARGS,
-    ...inputArgs(job.source),
-    ...SPEECH_AUDIO_ARGS,
-    "-f",
-    "segment",
-    "-segment_time",
-    String(job.chunkSeconds),
-    "-segment_list",
+/**
+ * Writes the source's sound to one file, and the level of each
+ * `AUDIO_LEVEL_WINDOW_SECONDS` of it to standard output; see
+ * `parseAudioLevelLine`.
+ */
+export const buildAudioExtractionArgs = (
+  source: string,
+  outputPath: string
+) => [
+  ...COMMON_ARGS,
+  ...inputArgs(source),
+  "-map",
+  "0:a:0",
+  "-af",
+  [
+    `aresample=${SPEECH_SAMPLE_RATE}`,
+    `asetnsamples=n=${SPEECH_SAMPLE_RATE * AUDIO_LEVEL_WINDOW_SECONDS}`,
+    "astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level",
+    "ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-",
+  ].join(","),
+  ...SPEECH_AUDIO_ARGS,
+  outputPath,
+]
+
+/** Cuts extracted sound at `cutSeconds` into numbered chunks, listing each with its start in `listPath`. */
+export const buildAudioSplitArgs = (
+  audioPath: string,
+  {
+    cutSeconds,
     listPath,
-    "-segment_list_type",
-    "csv",
-    "-reset_timestamps",
-    "1",
     chunkPattern,
-  ]
-}
+  }: { cutSeconds: number[]; listPath: string; chunkPattern: string }
+) => [
+  ...COMMON_ARGS,
+  "-i",
+  audioPath,
+  "-c",
+  "copy",
+  "-f",
+  "segment",
+  "-segment_times",
+  cutSeconds.map((seconds) => seconds.toFixed(3)).join(","),
+  "-segment_list",
+  listPath,
+  "-segment_list_type",
+  "csv",
+  "-reset_timestamps",
+  "1",
+  chunkPattern,
+]
 
 /** Lines of ffmpeg's CSV segment list: `<file>,<start>,<end>`. */
 export function parseAudioChunkList(list: string, outputDir: string) {

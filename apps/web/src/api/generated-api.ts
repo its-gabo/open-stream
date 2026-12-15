@@ -2913,6 +2913,26 @@ export type TranscriptionProviderCreateBody =
        * @maxLength 512
        */
       apiKey: string
+      kind: "elevenlabs"
+      /**
+       * @minLength 1
+       * @maxLength 120
+       */
+      model: string
+      /** @default null */
+      monthlyMinuteLimit?: number | null
+      /**
+       * @minLength 1
+       * @maxLength 80
+       */
+      name: string
+    }
+  | {
+      /**
+       * @minLength 1
+       * @maxLength 512
+       */
+      apiKey: string
       kind: "openai"
       /**
        * @minLength 1
@@ -2946,7 +2966,8 @@ export type TranscriptionProviderCreateBody =
       name: string
     }
 
-export type TranscriptionProviderKind = "openai" | "openai_compatible"
+export type TranscriptionProviderKind =
+  "elevenlabs" | "openai" | "openai_compatible"
 
 export interface TranscriptionProviderListSuccessResponse {
   code: string
@@ -5045,7 +5066,7 @@ export class OpenStreamApi<
      *
      * @tags Transcription providers
      * @name CreateTranscriptionProvider
-     * @summary Connect OpenAI, or a server of your own speaking OpenAI's transcription API
+     * @summary Connect ElevenLabs, OpenAI, or a server of your own speaking OpenAI's transcription API
      * @request POST:/api/v1/organizations/{organizationSlug}/transcription-providers
      */
     createTranscriptionProvider: (

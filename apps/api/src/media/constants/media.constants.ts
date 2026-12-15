@@ -31,5 +31,25 @@ export const SOURCE_URL_TTL_SECONDS = 12 * 60 * 60
 export const ERROR_OUTPUT_TAIL_LENGTH = 2000
 
 /** Files an audio extraction writes to its output folder. */
+export const AUDIO_FILE_NAME = "audio.mp3"
 export const AUDIO_CHUNK_LIST_NAME = "chunks.csv"
 export const AUDIO_CHUNK_PATTERN = "chunk_%03d.mp3"
+
+/** How long each measured stretch of sound is when looking for a quiet place to cut it. */
+export const AUDIO_LEVEL_WINDOW_SECONDS = 0.1
+
+/**
+ * Where a cut may fall: in the last tenth of a chunk, at the middle of the
+ * quietest half second, which is long enough to be a pause and not the gap
+ * inside a word.
+ */
+export const AUDIO_CUT = {
+  SEARCH_SHARE: 0.1,
+  PAUSE_SECONDS: 0.5,
+} as const
+
+/** The level digital silence counts as, which ffmpeg reports as minus infinity. */
+export const SILENT_LEVEL_DB = -100
+
+/** Samples per second of sound extracted for speech recognition, which needs no more. */
+export const SPEECH_SAMPLE_RATE = 16_000

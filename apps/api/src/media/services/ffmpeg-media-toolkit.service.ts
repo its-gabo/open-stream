@@ -4,6 +4,7 @@ import type { AppConfig } from "../../config/app.config"
 import {
   AUDIO_CHUNK_LIST_NAME,
   AUDIO_CHUNK_PATTERN,
+  AUDIO_FILE_NAME,
   ERROR_OUTPUT_TAIL_LENGTH,
 } from "../constants/media.constants"
 import type {
@@ -13,8 +14,10 @@ import type {
   ImageConversionJob,
   MediaToolkit,
 } from "../types/media.types"
+import { findAudioCuts, parseAudioLevelLine } from "../utils/audio-cuts.utils"
 import {
   buildAudioExtractionArgs,
+  buildAudioSplitArgs,
   buildHlsTranscodeArgs,
   buildImageCaptureArgs,
   buildImageConversionArgs,
@@ -84,12 +87,32 @@ export class FfmpegMediaToolkitService implements MediaToolkit {
   }
 
   async extractAudioChunks(job: AudioExtractionJob) {
+    const audioPath = `${job.outputDir}/${AUDIO_FILE_NAME}`
     const listPath = `${job.outputDir}/${AUDIO_CHUNK_LIST_NAME}`
+    const levels: number[] = []
 
     await mkdir(job.outputDir, { recursive: true })
     await this.run(
       this.config.FFMPEG_PATH,
-      buildAudioExtractionArgs(job, {
+      buildAudioExtractionArgs(job.source, audioPath),
+      (line, { restartStallTimer }) => {
+        const level = parseAudioLevelLine(line)
+
+        if (level === null) return
+
+        levels.push(level)
+        restartStallTimer()
+      }
+    )
+
+    const cutSeconds = findAudioCuts(levels, job.chunkSeconds)
+
+    if (cutSeconds.length === 0) return [{ path: audioPath, startSeconds: 0 }]
+
+    await this.run(
+      this.config.FFMPEG_PATH,
+      buildAudioSplitArgs(audioPath, {
+        cutSeconds,
         listPath,
         chunkPattern: `${job.outputDir}/${AUDIO_CHUNK_PATTERN}`,
       })

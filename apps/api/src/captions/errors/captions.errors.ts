@@ -103,7 +103,7 @@ export const VIDEO_CAPTION_ERRORS = {
   PROVIDER_API_KEY_REQUIRED: {
     kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
     code: VIDEO_CAPTION_ERROR_CODES.PROVIDER_API_KEY_REQUIRED,
-    message: "OpenAI needs an API key",
+    message: "The provider needs an API key",
     reason: "transcription_provider.api_key_required",
   },
 } as const satisfies DomainErrorCatalog<typeof VIDEO_CAPTION_ERROR_CODES>

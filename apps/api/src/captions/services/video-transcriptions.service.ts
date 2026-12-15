@@ -28,7 +28,7 @@ import {
   videoActivityResource,
 } from "../../libraries/utils/library-activity.utils"
 import { SOURCE_URL_TTL_SECONDS } from "../../media/constants/media.constants"
-import type { MediaToolkit } from "../../media/types/media.types"
+import type { AudioChunk, MediaToolkit } from "../../media/types/media.types"
 import { OUTBOX_MESSAGE_TYPES } from "../../outbox/constants/outbox.constants"
 import type { OutboxService } from "../../outbox/services/outbox.service"
 import type { ObjectStorage } from "../../storage/types/storage.types"
@@ -45,7 +45,7 @@ import type { VideoCaptionsRepository } from "../repository/video-captions.repos
 import type {
   CaptionCue,
   TranscribeVideoPayload,
-  TranscriptSegment,
+  Transcript,
   TranscriptionClient,
   TranscriptionEndpoint,
   VideoProcessedPayload,
@@ -55,12 +55,15 @@ import {
   toCaptionLanguage,
   toPrimaryLanguage,
 } from "../utils/caption-language.utils"
-import { buildTranscriptCues } from "../utils/transcript-cues.utils"
-import type { TranscriptionProvidersService } from "./transcription-providers.service"
+import { assertTranscribable } from "../utils/processed-video.utils"
 import {
-  assertProcessed,
-  type VideoCaptionsService,
-} from "./video-captions.service"
+  findMostSpokenLanguage,
+  shiftTranscript,
+} from "../utils/transcript.utils"
+import { buildTranscriptCues } from "../utils/transcript-cues.utils"
+import { toTranscriptionFailure } from "../utils/transcription-failure.utils"
+import type { TranscriptionProvidersService } from "./transcription-providers.service"
+import type { VideoCaptionsService } from "./video-captions.service"
 
 /**
  * Turns a processed video's speech into a caption track with its library's
@@ -319,7 +322,7 @@ export class VideoTranscriptionsService {
         took: formatElapsed(startedAt),
       })
     } catch (error) {
-      const failure = toFailure(error)
+      const failure = toTranscriptionFailure(error)
 
       if (!failure.isPermanent && !isFinalAttempt) {
         await this.videoCaptionsRepository.releaseTranscriptionClaim(
@@ -453,41 +456,21 @@ export class VideoTranscriptionsService {
       model: endpoint.model,
     })
 
-    const language = transcription.language
-      ? toPrimaryLanguage(transcription.language)
-      : null
-    const segments: TranscriptSegment[] = []
-    let reportedLanguage: string | null = null
-
-    for (const [index, chunk] of chunks.entries()) {
-      const transcript = await this.transcriptionClient.transcribeAudio(
-        endpoint,
-        { path: chunk.path, fileName: basename(chunk.path) },
-        { language }
-      )
-
-      // The provider bills each chunk it answers, even if a later one fails.
-      await this.videoCaptionsRepository.addTranscribedAudioSeconds(
-        transcription.id,
-        runId,
-        (chunks[index + 1]?.startSeconds ?? durationSeconds) -
-          chunk.startSeconds
-      )
-
-      reportedLanguage ??= transcript.language
-
-      segments.push(
-        ...transcript.segments.map((segment) => ({
-          ...segment,
-          startSeconds: segment.startSeconds + chunk.startSeconds,
-          endSeconds: segment.endSeconds + chunk.startSeconds,
-        }))
-      )
-
-      await this.assertClaimHeld(transcription.id, runId)
-    }
-
-    const cues = buildTranscriptCues(segments, durationSeconds)
+    const transcripts = await this.transcribeChunks(
+      transcription,
+      runId,
+      chunks,
+      { endpoint, durationSeconds }
+    )
+    const detectedLanguage = toCaptionLanguage(
+      findMostSpokenLanguage(transcripts)
+    )
+    const trackLanguage =
+      transcription.language ?? detectedLanguage ?? UNDETERMINED_LANGUAGE
+    const cues = buildTranscriptCues(
+      transcripts.flatMap(({ words }) => words),
+      { durationSeconds, language: trackLanguage }
+    )
 
     if (cues.length === 0) {
       throw new TranscriptionProviderError(
@@ -497,16 +480,47 @@ export class VideoTranscriptionsService {
       )
     }
 
-    const trackLanguage =
-      transcription.language ??
-      toCaptionLanguage(reportedLanguage) ??
-      UNDETERMINED_LANGUAGE
-
     await this.completeTranscription(transcription, runId, video, {
       language: trackLanguage,
-      detectedLanguage: toCaptionLanguage(reportedLanguage),
+      detectedLanguage,
       cues,
     })
+  }
+
+  /** Each chunk's transcript in turn, its times moved to where the chunk is in the video. */
+  private async transcribeChunks(
+    transcription: VideoTranscriptionRecord,
+    runId: string,
+    chunks: AudioChunk[],
+    {
+      endpoint,
+      durationSeconds,
+    }: { endpoint: TranscriptionEndpoint; durationSeconds: number }
+  ) {
+    const language = transcription.language
+      ? toPrimaryLanguage(transcription.language)
+      : null
+    const transcripts: Transcript[] = []
+
+    for (const [index, { path, startSeconds }] of chunks.entries()) {
+      const transcript = await this.transcriptionClient.transcribeAudio(
+        endpoint,
+        { path, fileName: basename(path) },
+        { language }
+      )
+      const endSeconds = chunks[index + 1]?.startSeconds ?? durationSeconds
+
+      await this.videoCaptionsRepository.addTranscribedAudioSeconds(
+        transcription.id,
+        runId,
+        endSeconds - startSeconds
+      )
+      transcripts.push(shiftTranscript(transcript, startSeconds))
+
+      await this.assertClaimHeld(transcription.id, runId)
+    }
+
+    return transcripts
   }
 
   /**
@@ -688,36 +702,5 @@ export class VideoTranscriptionsService {
         `Transcription ${transcriptionId} is no longer held by this run`
       )
     }
-  }
-}
-
-/** Only processed videos with sound can be transcribed. */
-function assertTranscribable(video: VideoRecord) {
-  const processed = assertProcessed(video)
-
-  if (!video.audioCodec) throw new DomainError(VIDEO_CAPTION_ERRORS.NO_AUDIO)
-
-  return processed
-}
-
-/** What a failed attempt means: provider errors say it themselves; a video that cannot be transcribed any more is permanent. */
-function toFailure(error: unknown) {
-  if (error instanceof TranscriptionProviderError) {
-    return { reason: error.failureReason, isPermanent: error.isPermanent }
-  }
-
-  if (error instanceof DomainError) {
-    return {
-      reason:
-        error.definition === VIDEO_CAPTION_ERRORS.NO_AUDIO
-          ? VIDEO_TRANSCRIPTION_FAILURE_REASONS.NO_AUDIO
-          : VIDEO_TRANSCRIPTION_FAILURE_REASONS.TRANSCRIPTION_FAILED,
-      isPermanent: error.definition !== LIBRARY_ERRORS.STORAGE_UNAVAILABLE,
-    }
-  }
-
-  return {
-    reason: VIDEO_TRANSCRIPTION_FAILURE_REASONS.TRANSCRIPTION_FAILED,
-    isPermanent: false,
   }
 }

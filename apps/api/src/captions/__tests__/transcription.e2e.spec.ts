@@ -9,6 +9,7 @@ import { createLibraryApiClient } from "../../../test/helpers/library-api-client
 import { findVideoProcessingRequests } from "../../../test/helpers/outbox"
 import { createTestApp } from "../../../test/helpers/test-app"
 import {
+  elevenLabsAnswer,
   startTranscriptionServer,
   transcriptAnswer,
 } from "../../../test/helpers/transcription-server"
@@ -17,6 +18,7 @@ import {
   VIDEO_FILE_HEADERS,
   createFileBytes,
 } from "../../../test/helpers/video-files"
+import { ELEVENLABS_TRANSCRIPTION_DEFAULTS } from "@workspace/shared"
 import { asc, eq } from "drizzle-orm"
 
 import {
@@ -26,6 +28,7 @@ import {
   webhookDeliveries,
 } from "../../db/schema"
 import { OUTBOX_MESSAGE_TYPES } from "../../outbox/constants/outbox.constants"
+import { createTranscriptionClient } from "../captions.module"
 import { TRANSCRIPTION_AUDIO_CHUNK_SECONDS } from "../constants/captions.constants"
 
 import type { ApiClient } from "../../../test/helpers/api-client"
@@ -38,6 +41,8 @@ import type {
 } from "../dto/captions.schemas"
 import type {
   TranscribeVideoPayload,
+  TranscriptionClient,
+  TranscriptionEndpoint,
   VideoProcessedPayload,
 } from "../types/captions.types"
 
@@ -68,10 +73,32 @@ describe("Transcription (e2e)", () => {
     },
   }
 
+  /** The real clients, with ElevenLabs' address replaced by the local server's. */
+  const createLocalElevenLabsClient = (): TranscriptionClient => {
+    const transcriptionClient = createTranscriptionClient({
+      TRANSCRIPTION_ALLOW_PRIVATE_ENDPOINTS: true,
+      TRANSCRIPTION_REQUEST_TIMEOUT_MS: 5000,
+    })
+    const toLocal = (endpoint: TranscriptionEndpoint) =>
+      endpoint.baseUrl === ELEVENLABS_TRANSCRIPTION_DEFAULTS.BASE_URL
+        ? { ...endpoint, baseUrl: transcriptionServer.baseUrl }
+        : endpoint
+
+    return {
+      transcribeAudio: (endpoint, audio, options) =>
+        transcriptionClient.transcribeAudio(toLocal(endpoint), audio, options),
+      testConnection: (endpoint) =>
+        transcriptionClient.testConnection(toLocal(endpoint)),
+    }
+  }
+
   beforeEach(async () => {
     hasAudio = true
     transcriptionServer = startTranscriptionServer()
-    testApp = await createTestApp({}, { mediaToolkit })
+    testApp = await createTestApp(
+      {},
+      { mediaToolkit, transcriptionClient: createLocalElevenLabsClient() }
+    )
     const owner = await createUserFactory(testApp).create()
     const member = await createUserFactory(testApp).create()
 
@@ -225,8 +252,14 @@ describe("Transcription (e2e)", () => {
       expect(listed.data.providers).toEqual([provider])
     })
 
-    it("needs a key for OpenAI and an address for a server of one's own", async () => {
+    it("needs a key for ElevenLabs and OpenAI, and an address for a server of one's own", async () => {
       const responses = await Promise.all([
+        ownerClient.post(providersPath, {
+          kind: "elevenlabs",
+          name: "ElevenLabs",
+          model: "scribe_v3",
+          apiKey: null,
+        }),
         ownerClient.post(providersPath, {
           kind: "openai",
           name: "OpenAI",
@@ -248,7 +281,38 @@ describe("Transcription (e2e)", () => {
         }),
       ])
 
-      expect(responses.map(({ status }) => status)).toEqual([422, 422, 422])
+      expect(responses.map(({ status }) => status)).toEqual([
+        422, 422, 422, 422,
+      ])
+    })
+
+    it("keeps ElevenLabs at its own address and always with a key", async () => {
+      const provider = await createProvider({
+        kind: "elevenlabs",
+        name: "ElevenLabs",
+        model: "scribe_v3",
+        apiKey: "xi-secret-9876",
+      })
+      const update = (body: Record<string, unknown>) =>
+        ownerClient.put(`${providersPath}/${provider.id}`, {
+          name: "Scribe",
+          model: "scribe_v3",
+          ...body,
+        })
+
+      const moved = await update({ baseUrl: "https://elsewhere.example.com" })
+      const keyRemoved = await update({ apiKey: null })
+
+      expect(provider.baseUrl).toBe("https://api.elevenlabs.io/v1")
+      expect((await moved.json()).data.provider).toMatchObject({
+        name: "Scribe",
+        baseUrl: "https://api.elevenlabs.io/v1",
+        apiKeyHint: "9876",
+      })
+      expect(keyRemoved.status).toBe(422)
+      expect((await keyRemoved.json()).code).toBe(
+        "transcription_provider.api_key_required"
+      )
     })
 
     it("refuses private addresses where the config does not allow them", async () => {
@@ -500,7 +564,7 @@ describe("Transcription (e2e)", () => {
         fields: {
           model: "Systran/faster-whisper-small",
           response_format: "verbose_json",
-          "timestamp_granularities[]": "segment",
+          "timestamp_granularities[]": "word,segment",
         },
       })
       expect(audioRequests[0]!.fields.language).toBeUndefined()
@@ -523,6 +587,52 @@ describe("Transcription (e2e)", () => {
           finishedAt: expect.any(String),
         }),
       ])
+    })
+
+    it("transcribes with ElevenLabs, filing the track under the language most words were in", async () => {
+      const provider = await createProvider({
+        kind: "elevenlabs",
+        model: "scribe_v3",
+        apiKey: "xi-secret-9876",
+      })
+      await ownerClient.put(`${libraryPath}/transcription`, {
+        providerId: provider.id,
+        autoTranscribe: false,
+        language: null,
+      })
+      const videoId = await createVideo()
+      transcriptionServer.answers = [
+        { status: 200, body: elevenLabsAnswer("eng", []) },
+        {
+          status: 200,
+          body: elevenLabsAnswer("pol", [
+            { text: "Dzień", start: 1, end: 1.5 },
+            { text: "dobry.", start: 1.6, end: 2.5 },
+          ]),
+        },
+      ]
+
+      await requestTranscription(videoId)
+      const errors = await runTranscriptions()
+      const { captions, transcriptions } = await listVideoCaptions(videoId)
+      const file = await memberClient.get(
+        `${libraryPath}/videos/${videoId}/captions/${captions[0]!.id}/file`
+      )
+
+      expect(errors).toEqual([])
+      expect(transcriptionServer.received[0]).toMatchObject({
+        path: "/v1/speech-to-text",
+        elevenLabsKey: "xi-secret-9876",
+        authorization: null,
+        fields: { model_id: "scribe_v3", timestamps_granularity: "word" },
+      })
+      expect(transcriptions[0]).toMatchObject({
+        status: "succeeded",
+        detectedLanguage: "pl",
+      })
+      expect(await file.text()).toBe(
+        "WEBVTT\n\n00:10:01.000 --> 00:10:02.500\nDzień dobry.\n"
+      )
     })
 
     it("asks for the requested language, or the library's, and files the track under it", async () => {

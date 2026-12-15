@@ -29,13 +29,14 @@ export const transcriptionProviders = pgTable(
     name: text("name").notNull(),
     kind: text("kind", {
       enum: [
+        TRANSCRIPTION_PROVIDER_KINDS.ELEVENLABS,
         TRANSCRIPTION_PROVIDER_KINDS.OPENAI,
         TRANSCRIPTION_PROVIDER_KINDS.OPENAI_COMPATIBLE,
       ],
     })
       .$type<TranscriptionProviderKind>()
       .notNull(),
-    /** The API's root; null for OpenAI, which is always reached at its own address. */
+    /** The API's root; set only for a server of one's own, as the others are always reached at their own address. */
     baseUrl: text("base_url"),
     model: text("model").notNull(),
     /** Last characters of the API key, so owners can recognize it without it being readable. */
@@ -64,11 +65,11 @@ export const transcriptionProviders = pgTable(
     ),
     check(
       "transcription_providers_base_url_check",
-      sql`(${table.kind} = 'openai') = (${table.baseUrl} is null)`
+      sql`(${table.kind} = 'openai_compatible') = (${table.baseUrl} is not null)`
     ),
     check(
       "transcription_providers_api_key_check",
-      sql`(${table.apiKeyHint} is null) = (${table.apiKey} is null) and (${table.kind} <> 'openai' or ${table.apiKey} is not null)`
+      sql`(${table.apiKeyHint} is null) = (${table.apiKey} is null) and (${table.kind} = 'openai_compatible' or ${table.apiKey} is not null)`
     ),
     check(
       "transcription_providers_monthly_minute_limit_check",

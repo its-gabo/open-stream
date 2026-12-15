@@ -1,0 +1,6 @@
+ALTER TABLE "transcription_providers" DROP CONSTRAINT "transcription_providers_kind_check";--> statement-breakpoint
+ALTER TABLE "transcription_providers" DROP CONSTRAINT "transcription_providers_base_url_check";--> statement-breakpoint
+ALTER TABLE "transcription_providers" DROP CONSTRAINT "transcription_providers_api_key_check";--> statement-breakpoint
+ALTER TABLE "transcription_providers" ADD CONSTRAINT "transcription_providers_kind_check" CHECK ("transcription_providers"."kind" in ('elevenlabs', 'openai', 'openai_compatible'));--> statement-breakpoint
+ALTER TABLE "transcription_providers" ADD CONSTRAINT "transcription_providers_base_url_check" CHECK (("transcription_providers"."kind" = 'openai_compatible') = ("transcription_providers"."base_url" is not null));--> statement-breakpoint
+ALTER TABLE "transcription_providers" ADD CONSTRAINT "transcription_providers_api_key_check" CHECK (("transcription_providers"."api_key_hint" is null) = ("transcription_providers"."api_key" is null) and ("transcription_providers"."kind" = 'openai_compatible' or "transcription_providers"."api_key" is not null));

@@ -22,14 +22,6 @@ export const TRANSCRIPTION_CONNECTION_TEST_TIMEOUT_MS = 10_000
 
 export const TRANSCRIPTION_USER_AGENT = "OpenStream-Transcription/1"
 
-/** How subtitles are laid out from a transcript: the common broadcast limits. */
-export const TRANSCRIPT_CUE_LAYOUT = {
-  MAX_LINE_LENGTH: 42,
-  MAX_LINES: 2,
-  /** A cue shows at least this long, so even one word can be read. */
-  MIN_SECONDS: 0.5,
-} as const
-
 export const CAPTION_FILE_CONTENT_TYPE = "text/vtt; charset=utf-8"
 
 /** Tags a cue's text may keep; everything else is removed or escaped. */

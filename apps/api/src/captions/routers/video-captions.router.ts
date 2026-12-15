@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -22,6 +25,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { VIDEO_CAPTION_ROUTE_ERROR_DESCRIPTIONS } from "../constants/captions-openapi.constants"
 import { CAPTION_FILE_CONTENT_TYPE } from "../constants/captions.constants"
 import { VIDEO_CAPTION_SUCCESS_RESULTS } from "../dto/captions.responses"
@@ -50,7 +54,8 @@ export function createVideoCaptionsRouter(
   librariesService: LibrariesService,
   videoCaptionsService: VideoCaptionsService,
   videoTranscriptionsService: VideoTranscriptionsService,
-  libraryTranscriptionSettingsService: LibraryTranscriptionSettingsService
+  libraryTranscriptionSettingsService: LibraryTranscriptionSettingsService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireMemberOfLibrary = [
     requireOrganizationMembership(organizationsService),
@@ -250,6 +255,11 @@ export function createVideoCaptionsRouter(
       validateRequest("param", videoParamSchema),
       validateRequest("json", videoTranscriptionRequestBodySchema),
       ...requireMemberOfLibrary,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.TRANSCRIPTIONS_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(

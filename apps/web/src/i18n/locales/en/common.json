@@ -65,6 +65,9 @@
     "api_key_scopes": {
       "required": "Choose at least one permission."
     },
+    "api_key_requests_per_minute": {
+      "range": "Enter a whole number from {{min}} to {{max}}."
+    },
     "transcode_qualities": {
       "required": "Choose at least one quality."
     },
@@ -301,6 +304,7 @@
       "common.internal_error": "Something went wrong on our side. Please try again later.",
       "common.not_found": "The requested resource could not be found.",
       "common.origin_not_allowed": "This request was blocked for security reasons. Please reload the page and try again.",
+      "common.rate_limited": "Too many attempts. Please wait a while and try again.",
       "organization.not_found": "The organization could not be found.",
       "organization.pending_deletion": "This organization is pending deletion.",
       "organization.forbidden": "Only the organization owner can do this.",
@@ -395,6 +399,10 @@
       "title": "Something went wrong",
       "description": "We could not reach OpenStream. Check your connection and try again.",
       "retry": "Try again"
+    },
+    "rate_limited": {
+      "title": "Too many requests",
+      "description": "You've made a lot of requests in a short time. Wait a minute and try again."
     }
   },
   "common": {
@@ -700,6 +708,8 @@
           "actions": "Actions"
         },
         "never_used": "Never",
+        "requests_per_minute_one": "Up to {{count}} request per minute",
+        "requests_per_minute_other": "Up to {{count}} requests per minute",
         "edit": "Edit",
         "roll": "New secret",
         "delete": "Revoke",
@@ -714,6 +724,8 @@
         "description": "Name the key after what uses it, and allow only what that integration needs.",
         "name": "Name",
         "name_placeholder": "Website backend",
+        "requests_per_minute": "Requests per minute",
+        "requests_per_minute_hint": "Requests beyond this are refused until the minute is over.",
         "scopes": "Permissions",
         "create": "Create key",
         "save": "Save changes"
@@ -1101,6 +1113,7 @@
         "email": "Email address",
         "email_placeholder": "you@example.com",
         "failed": "That didn't go through. Try again in a moment.",
+        "rate_limited": "Too many tries. Wait a few minutes and try again.",
         "preview": "A preview: email addresses are taken in embeds only."
       },
       "captions": "Captions",

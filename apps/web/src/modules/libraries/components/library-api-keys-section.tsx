@@ -147,6 +147,11 @@ export function LibraryApiKeysSection({
                   <div className="font-mono text-xs text-muted-foreground">
                     osk_…{apiKey.hint}
                   </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("libraries.api.keys.requests_per_minute", {
+                      count: apiKey.requestsPerMinute,
+                    })}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <div className="flex max-w-72 flex-wrap gap-1">

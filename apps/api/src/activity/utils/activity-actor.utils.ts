@@ -1,5 +1,5 @@
 import { ACTIVITY_ACTOR_KINDS, ACTIVITY_LIMITS } from "@workspace/shared"
-import type { HonoRequest } from "hono"
+import type { Context } from "hono"
 import type { AuthUserSession } from "../../auth/types/auth.types"
 import type { LibraryApiKeyRecord } from "../../db/schema"
 import { SYSTEM_ACTIVITY_LABEL } from "../constants/activity.constants"
@@ -8,17 +8,13 @@ import type {
   ActivityRequestSource,
 } from "../types/activity.types"
 
-/**
- * The client address as the reverse proxy reports it: the first entry of
- * `X-Forwarded-For`. The API is meant to be reached only through the proxy,
- * which replaces that header for untrusted clients.
- */
+/** The client address resolved for the request (see `resolveClientIp`) and its user agent. */
 export const readActivityRequestSource = (
-  request: HonoRequest
+  c: Context
 ): ActivityRequestSource => ({
-  ipAddress: request.header("x-forwarded-for")?.split(",")[0]?.trim() || null,
+  ipAddress: c.var.clientIp ?? null,
   userAgent:
-    request
+    c.req
       .header("user-agent")
       ?.slice(0, ACTIVITY_LIMITS.USER_AGENT_MAX_LENGTH) ?? null,
 })

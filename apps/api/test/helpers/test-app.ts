@@ -29,7 +29,7 @@ const TABLE_NAMES = (Object.values(schema) as unknown[])
   .filter((value): value is PgTable => is(value, PgTable))
   .map((table) => `"${getTableName(table)}"`)
 
-/** Same validation as the real server, with test-only values; cookies are `Secure` like behind the proxy. */
+/** Same validation as the real server, with test-only values; as behind the proxy, cookies are `Secure` and `X-Forwarded-For` is trusted once. */
 export const createTestConfig = (overrides: Record<string, string> = {}) =>
   readConfig({
     NODE_ENV: "test",
@@ -43,6 +43,9 @@ export const createTestConfig = (overrides: Record<string, string> = {}) =>
     OBJECT_STORAGE_SECRET_ACCESS_KEY: "test-secret-key",
     STORAGE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     LOG_LEVEL: "silent",
+    TRUSTED_PROXY_HOPS: "1",
+    // Specs of rate limits turn them on; others make many requests from one address.
+    RATE_LIMIT_ENABLED: "false",
     ...overrides,
   })
 

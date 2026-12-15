@@ -9,7 +9,8 @@ import type { ActivityRouterDependencies } from "../types/activity.types"
 export function createActivityRouter(module: ActivityRouterDependencies) {
   const session = requireSession(
     module.authSessionService,
-    module.authCookieService
+    module.authCookieService,
+    module.rateLimiterService
   )
 
   return new Hono()

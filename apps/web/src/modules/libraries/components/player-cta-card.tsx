@@ -17,7 +17,7 @@ import type { VideoCtaLeadBody, VideoEmbedCta } from "@/api/generated-api"
 type PlayerCtaCardProps = {
   cta: VideoEmbedCta
   /** Leaves the viewer's email address; null where leads cannot be left, e.g. in a preview. */
-  onSubmitLead: ((body: VideoCtaLeadBody) => Promise<boolean>) | null
+  onSubmitLead: ((body: VideoCtaLeadBody) => Promise<PlayerCtaFormState>) | null
   onClickButton: () => void
   onClose: () => void
   /** Reported once the viewer closes it without answering. */
@@ -54,11 +54,7 @@ export function PlayerCtaCard({
     if (!onSubmitLead || !lead.success) return
 
     setFormState(PLAYER_CTA_FORM_STATES.SENDING)
-    setFormState(
-      (await onSubmitLead(lead.data))
-        ? PLAYER_CTA_FORM_STATES.SENT
-        : PLAYER_CTA_FORM_STATES.FAILED
-    )
+    setFormState(await onSubmitLead(lead.data))
   }
 
   return (
@@ -164,6 +160,11 @@ export function PlayerCtaCard({
               {formState === PLAYER_CTA_FORM_STATES.FAILED && (
                 <p className="text-xs text-red-300" aria-live="polite">
                   {t("videos.player.cta.failed")}
+                </p>
+              )}
+              {formState === PLAYER_CTA_FORM_STATES.RATE_LIMITED && (
+                <p className="text-xs text-red-300" aria-live="polite">
+                  {t("videos.player.cta.rate_limited")}
                 </p>
               )}
               {!onSubmitLead && (

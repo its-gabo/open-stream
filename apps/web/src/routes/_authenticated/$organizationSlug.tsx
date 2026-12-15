@@ -18,6 +18,8 @@ import { P, match } from "ts-pattern"
 import { useTranslation } from "react-i18next"
 
 import { useOrganizationQuery } from "@/api/queries/organizations/useOrganizationQuery"
+import { RateLimitedNotice } from "@/components/rate-limited-notice"
+import { isRateLimitedError } from "@/lib/api-errors"
 import { APP_NAME } from "@/lib/page-meta.constants"
 import { AppHeaderActions } from "@/modules/navigation/components/app-header-actions"
 import { AppSidebar } from "@/modules/navigation/components/app-sidebar"
@@ -38,8 +40,13 @@ function OrganizationLayoutRoute() {
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
   const { organizationSlug } = Route.useParams()
-  const { data, isPending: isOrganizationPending } =
-    useOrganizationQuery(organizationSlug)
+  const {
+    data,
+    error,
+    isPending: isOrganizationPending,
+    isFetching: isOrganizationFetching,
+    refetch: refetchOrganization,
+  } = useOrganizationQuery(organizationSlug)
   const isSidebarOpen = useSidebarStore((state) => state.isOpen)
   const setIsSidebarOpen = useSidebarStore((state) => state.setIsOpen)
 
@@ -69,12 +76,22 @@ function OrganizationLayoutRoute() {
           <AppHeaderActions />
         </header>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {match({ isOrganizationPending, organizationData: data })
+          {match({
+            isOrganizationPending,
+            isRateLimited: isRateLimitedError(error),
+            organizationData: data,
+          })
             .with({ isOrganizationPending: true }, () => (
               <div className="space-y-4 p-6 lg:p-10">
                 <Skeleton className="h-8 w-52" />
                 <Skeleton className="h-40 w-full" />
               </div>
+            ))
+            .with({ isRateLimited: true, organizationData: P.nullish }, () => (
+              <RateLimitedNotice
+                isRetrying={isOrganizationFetching}
+                onRetry={() => void refetchOrganization()}
+              />
             ))
             .with({ organizationData: P.nullish }, () => (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">

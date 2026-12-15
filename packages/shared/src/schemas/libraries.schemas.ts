@@ -2,6 +2,7 @@ import { z } from "zod"
 import {
   VIDEO_QUALITIES,
   LIBRARY_API_KEY_LIMITS,
+  LIBRARY_API_KEY_REQUESTS_PER_MINUTE,
   LIBRARY_API_KEY_SCOPES,
   LIBRARY_FIELD_LIMITS,
   LIBRARY_SECURITY_LIMITS,
@@ -179,6 +180,12 @@ export const libraryApiKeyNameSchema = z
   .trim()
   .min(1)
   .max(LIBRARY_API_KEY_LIMITS.NAME_MAX_LENGTH)
+
+export const libraryApiKeyRequestsPerMinuteSchema = z
+  .number()
+  .int()
+  .min(LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MIN)
+  .max(LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MAX)
 
 /** At least one scope, each listed once. */
 export const libraryApiKeyScopesSchema = z

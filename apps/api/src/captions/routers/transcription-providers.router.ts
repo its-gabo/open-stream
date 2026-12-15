@@ -4,6 +4,9 @@ import { requireSession } from "../../auth/middleware/session.middleware"
 import type { AuthSessionService } from "../../auth/services/auth-session.service"
 import type { AuthCookieService } from "../../auth/services/auth-cookie.service"
 import type { AuthenticatedEnv } from "../../auth/types/auth.types"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -19,6 +22,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { VIDEO_CAPTION_ROUTE_ERROR_DESCRIPTIONS } from "../constants/captions-openapi.constants"
 import { VIDEO_CAPTION_SUCCESS_RESULTS } from "../dto/captions.responses"
 import {
@@ -37,6 +41,7 @@ type TranscriptionProvidersRouterDependencies = {
   authSessionService: AuthSessionService
   authCookieService: AuthCookieService
   organizationsService: OrganizationsService
+  rateLimiterService: RateLimiterService
   transcriptionProvidersService: TranscriptionProvidersService
 }
 
@@ -48,6 +53,7 @@ export function createTranscriptionProvidersRouter({
   authSessionService,
   authCookieService,
   organizationsService,
+  rateLimiterService,
   transcriptionProvidersService,
 }: TranscriptionProvidersRouterDependencies) {
   const requireOwner = [
@@ -63,7 +69,13 @@ export function createTranscriptionProvidersRouter({
   return new Hono().route(
     "/organizations",
     new Hono<AuthenticatedEnv>()
-      .use(requireSession(authSessionService, authCookieService))
+      .use(
+        requireSession(
+          authSessionService,
+          authCookieService,
+          rateLimiterService
+        )
+      )
       .route(
         "/",
         new Hono<TranscriptionProviderEnv>()
@@ -213,6 +225,11 @@ export function createTranscriptionProvidersRouter({
             }),
             validateRequest("param", transcriptionProviderParamSchema),
             ...requireOwnedProvider,
+            rateLimit(
+              rateLimiterService,
+              RATE_LIMIT_POLICIES.CONNECTION_TESTS_PER_ORGANIZATION,
+              byOrganization
+            ),
             async (c) =>
               c.json(
                 createApiSuccessResponse(

@@ -14,6 +14,7 @@ import {
 } from "./common/http/errors/api-error-handler"
 import { API_BASE_PATH } from "./common/http/http.constants"
 import { requireAllowedOrigin } from "./common/http/middleware/allowed-origin.middleware"
+import { resolveClientIp } from "./common/http/middleware/client-ip.middleware"
 import { logRequests } from "./common/http/middleware/request-logging.middleware"
 import { OPENAPI_DOCUMENT_PATH } from "./common/http/openapi/openapi.constants"
 import { OPENAPI_SPEC_OPTIONS } from "./common/http/openapi/openapi.utils"
@@ -30,6 +31,7 @@ export function createAppRouter(appModule: AppModule) {
   const router = new Hono()
     .basePath(API_BASE_PATH)
     .use(logRequests(httpLogger))
+    .use(resolveClientIp(appModule.config.TRUSTED_PROXY_HOPS))
     .use(
       except(
         LIBRARY_API_ROUTES,

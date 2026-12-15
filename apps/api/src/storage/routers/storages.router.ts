@@ -8,7 +8,8 @@ import type { StoragesRouterDependencies } from "../types/storage.types"
 export function createStoragesRouter(module: StoragesRouterDependencies) {
   const session = requireSession(
     module.authSessionService,
-    module.authCookieService
+    module.authCookieService,
+    module.rateLimiterService
   )
 
   return new Hono().route(
@@ -19,7 +20,8 @@ export function createStoragesRouter(module: StoragesRouterDependencies) {
         "/",
         createStoragesCoreRouter(
           module.organizationsService,
-          module.storagesService
+          module.storagesService,
+          module.rateLimiterService
         )
       )
   )

@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -26,11 +29,13 @@ import {
 import type { OrganizationTeamService } from "../services/organization-team.service"
 import type { OrganizationsService } from "../services/organizations.service"
 import type { OrganizationEnv } from "../types/organizations.types"
+import { byOrganization } from "../utils/organization-rate-limit.utils"
 
 /** Team management of an active organization; changes are owner-only. */
 export function createOrganizationTeamRouter(
   organizationsService: OrganizationsService,
-  organizationTeamService: OrganizationTeamService
+  organizationTeamService: OrganizationTeamService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireMembership = requireOrganizationMembership(organizationsService)
 
@@ -86,6 +91,11 @@ export function createOrganizationTeamRouter(
       requireMembership,
       requireActiveOrganization,
       requireOrganizationOwner,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.INVITATION_EMAILS_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) => {
         const invitation = await organizationTeamService.inviteMember(
           c.get("organizationAccess"),
@@ -123,6 +133,11 @@ export function createOrganizationTeamRouter(
       requireMembership,
       requireActiveOrganization,
       requireOrganizationOwner,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.INVITATION_EMAILS_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) => {
         const invitation = await organizationTeamService.resendInvitation(
           c.get("organizationAccess"),

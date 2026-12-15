@@ -189,7 +189,7 @@ The API describes itself at `https://app.openstream.localhost/api/v1/openapi.jso
 
 ### <img src="docs/assets/icons/plug.svg" width="20" height="20" align="absmiddle" alt="" /> API and webhooks
 
-- **Library API.** Up to 25 named keys per library, each limited to `videos:read`, `videos:upload`, `videos:manage`, `playback:sign`, `analytics:read` or `leads:read`.
+- **Library API.** Up to 25 named keys per library, each limited to `videos:read`, `videos:upload`, `videos:manage`, `playback:sign`, `analytics:read` or `leads:read`, and to its own number of requests per minute (600 by default).
 - **Webhooks.** `video.*` events for creation, uploads, every processing step, caption tracks and failed transcriptions, and each email address left in a call to action, signed per [Standard Webhooks](https://www.standardwebhooks.com) and retried with backoff. Deliveries can be inspected, tested and resent.
 - **Typed client.** The web app uses a client generated from the OpenAPI schema, and so can yours.
 
@@ -227,6 +227,10 @@ The API describes itself at `https://app.openstream.localhost/api/v1/openapi.jso
   <tr>
     <td width="200"><img src="docs/assets/icons/shield.svg" width="18" height="18" align="absmiddle" alt="" />&nbsp;&nbsp;<strong>CSRF&nbsp;and&nbsp;sessions</strong></td>
     <td>Cookie-authenticated requests must come from the web app's origin. The library API uses bearer keys and sends no cookies.</td>
+  </tr>
+  <tr>
+    <td width="200"><img src="docs/assets/icons/shield.svg" width="18" height="18" align="absmiddle" alt="" />&nbsp;&nbsp;<strong>Rate&nbsp;limits</strong></td>
+    <td>Sign-ins, sign-ups, password reset emails, view reports and call to action leads are rate limited in Redis, as are each signed-in user and each library API key. Costly work has limits per organization, shared by the dashboard and the API: transcriptions, chapter suggestions, URL imports, reprocessing, connection tests, webhook resends and invitations. Upload chunks and video playback are not limited. Refused requests get <code>429</code> with <code>Retry-After</code>. Guessing one account's password from one address is slowed down without locking the account. Set <code>TRUSTED_PROXY_HOPS</code> to the number of proxies in front of the API so the real client address is counted; production does not start without it.</td>
   </tr>
   <tr>
     <td width="200"><img src="docs/assets/icons/webhook.svg" width="18" height="18" align="absmiddle" alt="" />&nbsp;&nbsp;<strong>Safe&nbsp;webhooks</strong></td>

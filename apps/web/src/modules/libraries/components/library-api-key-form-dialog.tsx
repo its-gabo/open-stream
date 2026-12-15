@@ -1,5 +1,8 @@
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema"
-import { LIBRARY_API_KEY_SCOPES } from "@workspace/shared"
+import {
+  LIBRARY_API_KEY_REQUESTS_PER_MINUTE,
+  LIBRARY_API_KEY_SCOPES,
+} from "@workspace/shared"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -67,6 +70,7 @@ type LibraryApiKeyFormProps = Omit<
 }
 
 const NAME_FIELD_ID = "library-api-key-name"
+const REQUESTS_PER_MINUTE_FIELD_ID = "library-api-key-requests-per-minute"
 
 function LibraryApiKeyForm({
   organizationSlug,
@@ -82,6 +86,9 @@ function LibraryApiKeyForm({
     defaultValues: {
       name: apiKey?.name ?? "",
       scopes: apiKey?.scopes ?? [...LIBRARY_API_KEY_PRESETS.read_only],
+      requestsPerMinute: String(
+        apiKey?.requestsPerMinute ?? LIBRARY_API_KEY_REQUESTS_PER_MINUTE.DEFAULT
+      ),
     },
   })
   const { errors } = form.formState
@@ -100,10 +107,15 @@ function LibraryApiKeyForm({
   const isPending = isCreatePending || isUpdatePending
 
   const handleOnSubmit = (values: LibraryApiKeyFormValues) => {
+    const payload = {
+      ...values,
+      requestsPerMinute: Number(values.requestsPerMinute),
+    }
+
     if (apiKey) {
-      updateApiKey({ apiKeyId: apiKey.id, ...values })
+      updateApiKey({ apiKeyId: apiKey.id, ...payload })
     } else {
-      createApiKey(values)
+      createApiKey(payload)
     }
   }
 
@@ -138,6 +150,33 @@ function LibraryApiKeyForm({
         />
         {errors.name && (
           <p className="text-xs text-destructive">{errors.name.message}</p>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={REQUESTS_PER_MINUTE_FIELD_ID}>
+          {t("libraries.api.key_form.requests_per_minute")}
+        </Label>
+        <Input
+          id={REQUESTS_PER_MINUTE_FIELD_ID}
+          type="number"
+          inputMode="numeric"
+          min={LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MIN}
+          max={LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MAX}
+          step={1}
+          aria-invalid={Boolean(errors.requestsPerMinute) || undefined}
+          aria-describedby={`${REQUESTS_PER_MINUTE_FIELD_ID}-hint`}
+          {...form.register("requestsPerMinute")}
+        />
+        <p
+          id={`${REQUESTS_PER_MINUTE_FIELD_ID}-hint`}
+          className="text-xs text-muted-foreground"
+        >
+          {t("libraries.api.key_form.requests_per_minute_hint")}
+        </p>
+        {errors.requestsPerMinute && (
+          <p className="text-xs text-destructive">
+            {errors.requestsPerMinute.message}
+          </p>
         )}
       </div>
       <Controller

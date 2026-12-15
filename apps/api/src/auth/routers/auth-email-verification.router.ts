@@ -1,5 +1,11 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import {
+  byClientIp,
+  rateLimit,
+} from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { readActivityRequestSource } from "../../activity/utils/activity-actor.utils"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
@@ -17,7 +23,8 @@ import {
 import type { AuthEmailVerificationService } from "../services/auth-email-verification.service"
 
 export function createAuthEmailVerificationRouter(
-  authEmailVerificationService: AuthEmailVerificationService
+  authEmailVerificationService: AuthEmailVerificationService,
+  rateLimiterService: RateLimiterService
 ) {
   return new Hono().get(
     "/verify-email",
@@ -36,10 +43,15 @@ export function createAuthEmailVerificationRouter(
       },
     }),
     validateRequest("query", authVerifyEmailQuerySchema),
+    rateLimit(
+      rateLimiterService,
+      RATE_LIMIT_POLICIES.AUTH_LINK_PER_IP,
+      byClientIp
+    ),
     async (c) => {
       await authEmailVerificationService.verifyEmail(
         c.req.valid("query").token,
-        readActivityRequestSource(c.req)
+        readActivityRequestSource(c)
       )
 
       return c.json(

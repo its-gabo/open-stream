@@ -87,6 +87,7 @@ export class LibraryApiAccessService {
             libraryId: library.id,
             name: input.name,
             scopes: input.scopes,
+            requestsPerMinute: input.requestsPerMinute,
             ...this.toStoredSecret(secret),
           },
           transaction
@@ -98,7 +99,7 @@ export class LibraryApiAccessService {
             organizationId: library.organizationId,
             action: ACTIVITY_ACTIONS.API_KEY_CREATED,
             resource: apiKeyActivityResource(created),
-            after: { name: created.name, scopes: created.scopes },
+            after: toApiKeyActivityValues(created),
             context: libraryActivityContext(library),
           },
           transaction
@@ -135,8 +136,8 @@ export class LibraryApiAccessService {
             action: ACTIVITY_ACTIONS.API_KEY_UPDATED,
             apiKey: changed,
             ...diffActivityValues(
-              { name: apiKey.name, scopes: apiKey.scopes },
-              { name: changed.name, scopes: changed.scopes }
+              toApiKeyActivityValues(apiKey),
+              toApiKeyActivityValues(changed)
             ),
           },
           transaction
@@ -196,7 +197,7 @@ export class LibraryApiAccessService {
         {
           action: ACTIVITY_ACTIONS.API_KEY_DELETED,
           apiKey,
-          before: { name: apiKey.name, scopes: apiKey.scopes },
+          before: toApiKeyActivityValues(apiKey),
         },
         transaction
       )
@@ -246,13 +247,12 @@ export class LibraryApiAccessService {
 
   /**
    * The library and key a request authenticates with. A missing library and
-   * a wrong key are reported alike, so library ids cannot be probed; a valid
-   * key without `requiredScope` is refused.
+   * a wrong key are reported alike, so library ids cannot be probed. What the
+   * key may do is up to `findAccessRefusal`.
    */
   async authenticateLibrary(
     libraryId: string,
-    secret: string | null,
-    requiredScope: LibraryApiKeyScope
+    secret: string | null
   ): Promise<LibraryApiAuthentication> {
     const apiKey = secret
       ? await this.libraryApiKeysRepository.findApiKeyByHash(hashApiKey(secret))
@@ -266,14 +266,25 @@ export class LibraryApiAccessService {
       throw new DomainError(LIBRARY_ERRORS.API_KEY_INVALID)
     }
 
+    return { library, apiKey }
+  }
+
+  /** Why an authenticated key may not use a route needing `requiredScope`; null when it may. */
+  findAccessRefusal(
+    { library, apiKey }: LibraryApiAuthentication,
+    requiredScope: LibraryApiKeyScope
+  ): DomainError | null {
     if (library.organizationStatus !== ORGANIZATION_STATUSES.ACTIVE) {
-      throw new DomainError(ORGANIZATION_ERRORS.PENDING_DELETION)
+      return new DomainError(ORGANIZATION_ERRORS.PENDING_DELETION)
     }
 
-    if (!apiKey.scopes.includes(requiredScope)) {
-      throw new DomainError(LIBRARY_ERRORS.API_KEY_SCOPE_MISSING)
-    }
+    return apiKey.scopes.includes(requiredScope)
+      ? null
+      : new DomainError(LIBRARY_ERRORS.API_KEY_SCOPE_MISSING)
+  }
 
+  /** Keeps when the key was last used, written at most once per interval. */
+  async recordApiKeyUse(apiKey: LibraryApiKeyRecord) {
     const now = new Date()
 
     await this.libraryApiKeysRepository.recordApiKeyUse(
@@ -281,8 +292,6 @@ export class LibraryApiAccessService {
       now,
       new Date(now.getTime() - LIBRARY_API_KEY_USE_RECORD_INTERVAL_MS)
     )
-
-    return { library, apiKey }
   }
 
   private async recordApiKeyActivity(
@@ -354,8 +363,16 @@ export class LibraryApiAccessService {
       name: apiKey.name,
       hint: apiKey.keyHint,
       scopes: apiKey.scopes,
+      requestsPerMinute: apiKey.requestsPerMinute,
       createdAt: apiKey.createdAt.toISOString(),
       lastUsedAt: apiKey.lastUsedAt?.toISOString() ?? null,
     }
   }
 }
+
+/** What the activity log keeps of a key: never its secret. */
+const toApiKeyActivityValues = (apiKey: LibraryApiKeyRecord) => ({
+  name: apiKey.name,
+  scopes: apiKey.scopes,
+  requestsPerMinute: apiKey.requestsPerMinute,
+})

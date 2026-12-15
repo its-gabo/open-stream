@@ -125,6 +125,7 @@ describe("Library API (e2e)", () => {
         name: "Ingest server",
         hint: secret.slice(-4),
         scopes: ["videos:upload", "videos:read"],
+        requestsPerMinute: 600,
         createdAt: expect.any(String),
         lastUsedAt: null,
       })

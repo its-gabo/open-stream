@@ -13,8 +13,7 @@ import {
   publicLibraryParamSchema,
   publicVideoParamSchema,
 } from "../../libraries/dto/libraries.schemas"
-import { requireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
-import type { LibraryApiAccessService } from "../../libraries/services/library-api-access.service"
+import type { RequireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
 import type { LibraryApiEnv } from "../../libraries/types/libraries.types"
 import { ANALYTICS_ROUTE_ERROR_DESCRIPTIONS } from "../constants/analytics-openapi.constants"
 import { ANALYTICS_SUCCESS_RESULTS } from "../dto/analytics.responses"
@@ -27,11 +26,10 @@ import type { VideoAnalyticsService } from "../services/video-analytics.service"
 
 /** The library's analytics through the library API, for keys with `analytics:read`. */
 export function createLibraryApiAnalyticsRouter(
-  libraryApiAccessService: LibraryApiAccessService,
+  requireLibraryApiKey: RequireLibraryApiKey,
   videoAnalyticsService: VideoAnalyticsService
 ) {
   const requireAnalyticsKey = requireLibraryApiKey(
-    libraryApiAccessService,
     LIBRARY_API_KEY_SCOPES.ANALYTICS_READ
   )
 

@@ -17,8 +17,7 @@ import {
   publicLibraryParamSchema,
   publicVideoParamSchema,
 } from "../../libraries/dto/libraries.schemas"
-import { requireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
-import type { LibraryApiAccessService } from "../../libraries/services/library-api-access.service"
+import type { RequireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
 import type { LibraryApiEnv } from "../../libraries/types/libraries.types"
 import { VIDEO_CTA_ROUTE_ERROR_DESCRIPTIONS } from "../constants/ctas-openapi.constants"
 import { VIDEO_CTA_SUCCESS_RESULTS } from "../dto/ctas.responses"
@@ -35,12 +34,12 @@ import type { VideoCtasService } from "../services/video-ctas.service"
 
 /** Calls to action and leads, managed from the customer's own servers with an API key holding each route's scope. */
 export function createLibraryApiCtasRouter(
-  libraryApiAccessService: LibraryApiAccessService,
+  requireLibraryApiKey: RequireLibraryApiKey,
   videoCtasService: VideoCtasService,
   videoCtaLeadsService: VideoCtaLeadsService
 ) {
   const requireScope = (scope: LibraryApiKeyScope) =>
-    requireLibraryApiKey(libraryApiAccessService, scope)
+    requireLibraryApiKey(scope)
 
   return new Hono<LibraryApiEnv>()
     .get(

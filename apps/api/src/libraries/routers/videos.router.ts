@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -13,6 +16,7 @@ import {
   requireOrganizationMembership,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { LIBRARY_ROUTE_ERROR_DESCRIPTIONS } from "../constants/libraries-openapi.constants"
 import { VIDEO_DERIVED_FILES } from "../constants/video-processing.constants"
 import { LIBRARY_SUCCESS_RESULTS } from "../dto/libraries.responses"
@@ -49,7 +53,8 @@ export function createVideosRouter(
   videoProcessingService: VideoProcessingService,
   videoPlaybackService: VideoPlaybackService,
   videoPostersService: VideoPostersService,
-  videoImportsService: VideoImportsService
+  videoImportsService: VideoImportsService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireMemberOfLibrary = [
     requireOrganizationMembership(organizationsService),
@@ -231,6 +236,11 @@ export function createVideosRouter(
       }),
       validateRequest("param", videoParamSchema),
       ...requireMemberOfLibrary,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIDEO_REPROCESSES_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) => {
         const queued = await videoProcessingService.reprocessVideo(
           c.get("library"),
@@ -267,6 +277,11 @@ export function createVideosRouter(
       validateRequest("param", videoParamSchema),
       validateRequest("json", videoImportBodySchema),
       ...requireMemberOfLibrary,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIDEO_IMPORTS_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) => {
         const started = await videoImportsService.startImport(
           c.get("library"),

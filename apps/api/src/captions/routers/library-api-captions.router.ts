@@ -4,6 +4,9 @@ import {
 } from "@workspace/shared"
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -16,9 +19,9 @@ import {
   libraryEmptySuccessResponseSchema,
   publicVideoParamSchema,
 } from "../../libraries/dto/libraries.schemas"
-import { requireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
-import type { LibraryApiAccessService } from "../../libraries/services/library-api-access.service"
+import type { RequireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
 import type { LibraryApiEnv } from "../../libraries/types/libraries.types"
+import { byLibraryOrganization } from "../../libraries/utils/library-rate-limit.utils"
 import { VIDEO_CAPTION_ROUTE_ERROR_DESCRIPTIONS } from "../constants/captions-openapi.constants"
 import { VIDEO_CAPTION_SUCCESS_RESULTS } from "../dto/captions.responses"
 import {
@@ -39,12 +42,13 @@ import type { VideoTranscriptionsService } from "../services/video-transcription
  * own can upload its tracks here.
  */
 export function createLibraryApiCaptionsRouter(
-  libraryApiAccessService: LibraryApiAccessService,
+  requireLibraryApiKey: RequireLibraryApiKey,
   videoCaptionsService: VideoCaptionsService,
-  videoTranscriptionsService: VideoTranscriptionsService
+  videoTranscriptionsService: VideoTranscriptionsService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireScope = (scope: LibraryApiKeyScope) =>
-    requireLibraryApiKey(libraryApiAccessService, scope)
+    requireLibraryApiKey(scope)
 
   return new Hono<LibraryApiEnv>()
     .get(
@@ -209,6 +213,11 @@ export function createLibraryApiCaptionsRouter(
       validateRequest("param", publicVideoParamSchema),
       validateRequest("json", videoTranscriptionRequestBodySchema),
       requireScope(LIBRARY_API_KEY_SCOPES.VIDEOS_MANAGE),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.TRANSCRIPTIONS_PER_ORGANIZATION,
+        byLibraryOrganization
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(

@@ -1,5 +1,12 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import {
+  byClientIp,
+  byClientIpAndBodyEmail,
+  rateLimit,
+} from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { readActivityRequestSource } from "../../activity/utils/activity-actor.utils"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
@@ -22,7 +29,8 @@ import type { AuthSessionService } from "../services/auth-session.service"
 
 export function createAuthSessionRouter(
   authSessionService: AuthSessionService,
-  authCookieService: AuthCookieService
+  authCookieService: AuthCookieService,
+  rateLimiterService: RateLimiterService
 ) {
   return new Hono()
     .post(
@@ -40,12 +48,22 @@ export function createAuthSessionRouter(
         },
       }),
       validateRequest("json", authSignInBodySchema),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.SIGN_IN_PER_IP,
+        byClientIp
+      ),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.SIGN_IN_PER_IP_AND_EMAIL,
+        byClientIpAndBodyEmail
+      ),
       async (c) => {
         const { session, sessionToken } =
           await authSessionService.signInWithEmail(
             c.req.valid("json"),
             authCookieService.readSessionToken(c),
-            readActivityRequestSource(c.req)
+            readActivityRequestSource(c)
           )
 
         authCookieService.setSessionCookie(c, sessionToken, session.expiresAt)
@@ -75,7 +93,7 @@ export function createAuthSessionRouter(
       async (c) => {
         await authSessionService.signOut(
           authCookieService.readSessionToken(c),
-          readActivityRequestSource(c.req)
+          readActivityRequestSource(c)
         )
 
         authCookieService.clearSessionCookie(c)

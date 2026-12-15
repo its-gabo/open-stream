@@ -1,6 +1,7 @@
 import {
   VIDEO_QUALITIES,
   LIBRARY_API_KEY_LIMITS,
+  LIBRARY_API_KEY_REQUESTS_PER_MINUTE,
   LIBRARY_API_KEY_SCOPES,
   LIBRARY_FIELD_LIMITS,
   LIBRARY_SECURITY_LIMITS,
@@ -194,6 +195,20 @@ export const libraryApiKeyFormSchema = (t: TranslationFunction) =>
     scopes: z
       .array(z.enum(LIBRARY_API_KEY_SCOPES))
       .min(1, t("validation.api_key_scopes.required")),
+    /** Typed as text; a whole number within the API's range. */
+    requestsPerMinute: z
+      .string()
+      .trim()
+      .refine(
+        (value) =>
+          /^\d+$/.test(value) &&
+          Number(value) >= LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MIN &&
+          Number(value) <= LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MAX,
+        t("validation.api_key_requests_per_minute.range", {
+          min: LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MIN,
+          max: LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MAX,
+        })
+      ),
   })
 
 export const libraryEncodingFormSchema = (t: TranslationFunction) =>

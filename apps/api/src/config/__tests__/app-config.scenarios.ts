@@ -14,7 +14,11 @@ export const REJECTED_ENVIRONMENTS = [
   },
   {
     description: "production over plain HTTP",
-    environment: { NODE_ENV: "production", WEB_ORIGIN: "http://app.test" },
+    environment: {
+      NODE_ENV: "production",
+      WEB_ORIGIN: "http://app.test",
+      TRUSTED_PROXY_HOPS: "1",
+    },
     error: "Production requires an HTTPS web origin",
   },
   {
@@ -23,8 +27,23 @@ export const REJECTED_ENVIRONMENTS = [
       NODE_ENV: "production",
       WEB_ORIGIN: "https://app.test",
       AUTH_COOKIE_SECURE: "false",
+      TRUSTED_PROXY_HOPS: "1",
     },
     error: "Production requires secure cookies",
+  },
+  {
+    description: "production that does not say how many proxies it is behind",
+    environment: { NODE_ENV: "production", WEB_ORIGIN: "https://app.test" },
+    error: "TRUSTED_PROXY_HOPS",
+  },
+  {
+    description: "production with a blank number of proxies",
+    environment: {
+      NODE_ENV: "production",
+      WEB_ORIGIN: "https://app.test",
+      TRUSTED_PROXY_HOPS: "",
+    },
+    error: "TRUSTED_PROXY_HOPS",
   },
   {
     description: "a storage encryption key that is not 32 bytes",

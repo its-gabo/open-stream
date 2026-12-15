@@ -4,6 +4,9 @@ import { requireSession } from "../../auth/middleware/session.middleware"
 import type { AuthSessionService } from "../../auth/services/auth-session.service"
 import type { AuthCookieService } from "../../auth/services/auth-cookie.service"
 import type { AuthenticatedEnv } from "../../auth/types/auth.types"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -19,6 +22,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { CHAPTER_GENERATION_ROUTE_ERROR_DESCRIPTIONS } from "../constants/chapter-generation-openapi.constants"
 import { CHAPTER_GENERATION_SUCCESS_RESULTS } from "../dto/chapter-generation.responses"
 import {
@@ -37,6 +41,7 @@ type ChapterGenerationProvidersRouterDependencies = {
   authSessionService: AuthSessionService
   authCookieService: AuthCookieService
   organizationsService: OrganizationsService
+  rateLimiterService: RateLimiterService
   chapterGenerationProvidersService: ChapterGenerationProvidersService
 }
 
@@ -48,6 +53,7 @@ export function createChapterGenerationProvidersRouter({
   authSessionService,
   authCookieService,
   organizationsService,
+  rateLimiterService,
   chapterGenerationProvidersService,
 }: ChapterGenerationProvidersRouterDependencies) {
   const requireOwner = [
@@ -63,7 +69,13 @@ export function createChapterGenerationProvidersRouter({
   return new Hono().route(
     "/organizations",
     new Hono<AuthenticatedEnv>()
-      .use(requireSession(authSessionService, authCookieService))
+      .use(
+        requireSession(
+          authSessionService,
+          authCookieService,
+          rateLimiterService
+        )
+      )
       .route(
         "/",
         new Hono<ChapterGenerationProviderEnv>()
@@ -212,6 +224,11 @@ export function createChapterGenerationProvidersRouter({
             }),
             validateRequest("param", chapterGenerationProviderParamSchema),
             ...requireOwnedProvider,
+            rateLimit(
+              rateLimiterService,
+              RATE_LIMIT_POLICIES.CONNECTION_TESTS_PER_ORGANIZATION,
+              byOrganization
+            ),
             async (c) =>
               c.json(
                 createApiSuccessResponse(

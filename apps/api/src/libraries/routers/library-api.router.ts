@@ -19,8 +19,10 @@ import { createLibraryApiPlaylistsRouter } from "../../playlists/routers/library
 import { createPlaylistPlaybackRouter } from "../../playlists/routers/playlist-playback.router"
 import { createLibraryApiAnalyticsRouter } from "../../analytics/routers/library-api-analytics.router"
 import { createVideoViewsRouter } from "../../analytics/routers/video-views.router"
+import { RATE_LIMIT_HEADERS } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimitModule } from "../../common/rate-limit/rate-limit.module"
 import type { LibrariesModule } from "../libraries.module"
-import { requireLibraryApiKey } from "../middleware/library-api-key.middleware"
+import { createLibraryApiKeyGuard } from "../middleware/library-api-key.middleware"
 import { createLibraryApiVideosRouter } from "./library-api-videos.router"
 import { createVideoUploadRoutes } from "./video-uploads.router"
 import { createVideoPlaybackRouter } from "./video-playback.router"
@@ -35,8 +37,14 @@ export function createLibraryApiRouter(
     AnalyticsModule &
     PlaylistsModule &
     CtasModule &
-    CaptionsModule
+    CaptionsModule &
+    RateLimitModule
 ) {
+  const requireLibraryApiKey = createLibraryApiKeyGuard(
+    module.libraryApiAccessService,
+    module.rateLimiterService
+  )
+
   return new Hono().route(
     LIBRARY_API_PATH,
     new Hono()
@@ -69,13 +77,26 @@ export function createLibraryApiRouter(
             "Content-Length",
             "Content-Range",
             "Accept-Ranges",
+            ...Object.values(RATE_LIMIT_HEADERS),
           ],
         })
       )
       .route("/", createVideoPlaybackRouter(module.videoPlaybackService))
       .route("/", createPlaylistPlaybackRouter(module.playlistPlaybackService))
-      .route("/", createVideoViewsRouter(module.videoViewsService))
-      .route("/", createVideoCtaPlaybackRouter(module.videoCtaPlaybackService))
+      .route(
+        "/",
+        createVideoViewsRouter(
+          module.videoViewsService,
+          module.rateLimiterService
+        )
+      )
+      .route(
+        "/",
+        createVideoCtaPlaybackRouter(
+          module.videoCtaPlaybackService,
+          module.rateLimiterService
+        )
+      )
       .route(
         "/",
         createVideoCaptionPlaybackRouter(module.videoCaptionPlaybackService)
@@ -83,25 +104,26 @@ export function createLibraryApiRouter(
       .route(
         "/",
         createLibraryApiAnalyticsRouter(
-          module.libraryApiAccessService,
+          requireLibraryApiKey,
           module.videoAnalyticsService
         )
       )
       .route(
         "/",
         createLibraryApiVideosRouter(
-          module.libraryApiAccessService,
+          requireLibraryApiKey,
           module.videosService,
           module.videoPlaybackService,
           module.videoProcessingService,
           module.videoPostersService,
-          module.videoImportsService
+          module.videoImportsService,
+          module.rateLimiterService
         )
       )
       .route(
         "/",
         createLibraryApiPlaylistsRouter(
-          module.libraryApiAccessService,
+          requireLibraryApiKey,
           module.playlistsService,
           module.playlistPlaybackService
         )
@@ -109,7 +131,7 @@ export function createLibraryApiRouter(
       .route(
         "/",
         createLibraryApiCtasRouter(
-          module.libraryApiAccessService,
+          requireLibraryApiKey,
           module.videoCtasService,
           module.videoCtaLeadsService
         )
@@ -117,9 +139,10 @@ export function createLibraryApiRouter(
       .route(
         "/",
         createLibraryApiCaptionsRouter(
-          module.libraryApiAccessService,
+          requireLibraryApiKey,
           module.videoCaptionsService,
-          module.videoTranscriptionsService
+          module.videoTranscriptionsService,
+          module.rateLimiterService
         )
       )
       .route(
@@ -128,9 +151,10 @@ export function createLibraryApiRouter(
           uploadsPath: "/:libraryId/videos/:videoId/uploads",
           videoParamSchema: publicVideoParamSchema,
           uploadParamSchema: publicVideoUploadParamSchema,
+          // Starting an upload counts once; its chunks do not, or a large file could never finish.
           requireUploadAccess: requireLibraryApiKey(
-            module.libraryApiAccessService,
-            LIBRARY_API_KEY_SCOPES.VIDEOS_UPLOAD
+            LIBRARY_API_KEY_SCOPES.VIDEOS_UPLOAD,
+            { isCounted: (c) => c.req.method === "POST" }
           ),
         })
       )

@@ -1,5 +1,13 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import {
+  byClientIp,
+  byClientIpAndParam,
+  byParam,
+  rateLimit,
+} from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -29,8 +37,15 @@ import type { VideoCtaPlaybackService } from "../services/video-cta-playback.ser
  * any origin.
  */
 export function createVideoCtaPlaybackRouter(
-  videoCtaPlaybackService: VideoCtaPlaybackService
+  videoCtaPlaybackService: VideoCtaPlaybackService,
+  rateLimiterService: RateLimiterService
 ) {
+  const limitReportsPerAddress = rateLimit(
+    rateLimiterService,
+    RATE_LIMIT_POLICIES.PLAYER_REPORTS_PER_IP,
+    byClientIp
+  )
+
   return new Hono()
     .get(
       "/:libraryId/videos/:videoId/embed/ctas",
@@ -81,6 +96,12 @@ export function createVideoCtaPlaybackRouter(
       }),
       validateRequest("param", videoViewCtaParamSchema),
       validateRequest("json", videoCtaEventBodySchema),
+      limitReportsPerAddress,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.CTA_EVENT_PER_VIEW,
+        byParam("viewId")
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(
@@ -112,7 +133,17 @@ export function createVideoCtaPlaybackRouter(
       }),
       validateRequest("param", videoViewCtaParamSchema),
       validateRequest("json", videoCtaLeadBodySchema),
-      // Not rate-limited yet: a lead needs a view only a player knows, and rate limiting comes in its own change.
+      limitReportsPerAddress,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.CTA_LEAD_PER_VIEW,
+        byParam("viewId")
+      ),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.CTA_LEAD_PER_IP_AND_VIDEO,
+        byClientIpAndParam("videoId")
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(

@@ -12,6 +12,7 @@ import {
   VIDEO_QUALITIES,
   VIDEO_STATUSES,
   libraryApiKeyNameSchema,
+  libraryApiKeyRequestsPerMinuteSchema,
   libraryApiKeyScopesSchema,
   libraryNameSchema,
   libraryPlayerSettingsSchema,
@@ -62,6 +63,8 @@ export const libraryApiKeyCreateBodySchema = z
   .object({
     name: libraryApiKeyNameSchema,
     scopes: libraryApiKeyScopesSchema,
+    /** Defaults to 600. */
+    requestsPerMinute: libraryApiKeyRequestsPerMinuteSchema.optional(),
   })
   .meta({ id: "LibraryApiKeyCreateBody" })
 
@@ -69,8 +72,14 @@ export const libraryApiKeyUpdateBodySchema = z
   .object({
     name: libraryApiKeyNameSchema.optional(),
     scopes: libraryApiKeyScopesSchema.optional(),
+    requestsPerMinute: libraryApiKeyRequestsPerMinuteSchema.optional(),
   })
-  .refine((body) => body.name !== undefined || body.scopes !== undefined)
+  .refine(
+    (body) =>
+      body.name !== undefined ||
+      body.scopes !== undefined ||
+      body.requestsPerMinute !== undefined
+  )
   .meta({ id: "LibraryApiKeyUpdateBody" })
 
 export const playbackQuerySchema = z.object({
@@ -356,6 +365,8 @@ export const libraryApiKeyDtoSchema = z
     name: z.string(),
     hint: z.string(),
     scopes: z.array(libraryApiKeyScopeSchema),
+    /** Requests the key may make per minute before it gets 429 responses. */
+    requestsPerMinute: z.number().int(),
     createdAt: z.iso.datetime(),
     lastUsedAt: z.iso.datetime().nullable(),
   })

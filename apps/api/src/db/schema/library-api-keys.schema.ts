@@ -1,4 +1,5 @@
 import {
+  LIBRARY_API_KEY_REQUESTS_PER_MINUTE,
   LIBRARY_API_KEY_SCOPES,
   type LibraryApiKeyScope,
 } from "@workspace/shared"
@@ -6,6 +7,7 @@ import { sql } from "drizzle-orm"
 import {
   check,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -39,6 +41,10 @@ export const libraryApiKeys = pgTable(
       .array()
       .$type<LibraryApiKeyScope[]>()
       .notNull(),
+    /** Requests the key may make per minute, counted across every route of the library API. */
+    requestsPerMinute: integer("requests_per_minute")
+      .notNull()
+      .default(LIBRARY_API_KEY_REQUESTS_PER_MINUTE.DEFAULT),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -50,6 +56,10 @@ export const libraryApiKeys = pgTable(
   },
   (table) => [
     check("library_api_keys_name_check", sql`btrim(${table.name}) <> ''`),
+    check(
+      "library_api_keys_requests_per_minute_check",
+      sql`${table.requestsPerMinute} between ${sql.raw(String(LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MIN))} and ${sql.raw(String(LIBRARY_API_KEY_REQUESTS_PER_MINUTE.MAX))}`
+    ),
     checkNonEmptySubsetOf(
       "library_api_keys_scopes_check",
       table.scopes,

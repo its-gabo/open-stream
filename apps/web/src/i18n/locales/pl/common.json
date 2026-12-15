@@ -65,6 +65,9 @@
     "api_key_scopes": {
       "required": "Wybierz co najmniej jedno uprawnienie."
     },
+    "api_key_requests_per_minute": {
+      "range": "Wpisz liczbę całkowitą od {{min}} do {{max}}."
+    },
     "transcode_qualities": {
       "required": "Wybierz co najmniej jedną jakość."
     },
@@ -305,6 +308,7 @@
       "common.internal_error": "Wystąpił błąd po naszej stronie. Spróbuj ponownie później.",
       "common.not_found": "Nie znaleziono żądanego zasobu.",
       "common.origin_not_allowed": "Żądanie zostało zablokowane ze względów bezpieczeństwa. Odśwież stronę i spróbuj ponownie.",
+      "common.rate_limited": "Zbyt wiele prób. Odczekaj jakiś czas i spróbuj ponownie.",
       "organization.not_found": "Nie znaleziono organizacji.",
       "organization.pending_deletion": "Ta organizacja oczekuje na usunięcie.",
       "organization.forbidden": "Tylko właściciel organizacji może to zrobić.",
@@ -399,6 +403,10 @@
       "title": "Coś poszło nie tak",
       "description": "Nie udało się połączyć z OpenStream. Sprawdź połączenie i spróbuj ponownie.",
       "retry": "Spróbuj ponownie"
+    },
+    "rate_limited": {
+      "title": "Zbyt wiele żądań",
+      "description": "W krótkim czasie wysłano bardzo dużo żądań. Odczekaj minutę i spróbuj ponownie."
     }
   },
   "common": {
@@ -706,6 +714,10 @@
           "actions": "Akcje"
         },
         "never_used": "Nigdy",
+        "requests_per_minute_one": "Do {{count}} żądania na minutę",
+        "requests_per_minute_few": "Do {{count}} żądań na minutę",
+        "requests_per_minute_many": "Do {{count}} żądań na minutę",
+        "requests_per_minute_other": "Do {{count}} żądania na minutę",
         "edit": "Edytuj",
         "roll": "Nowy sekret",
         "delete": "Unieważnij",
@@ -720,6 +732,8 @@
         "description": "Nazwij klucz od tego, co go używa, i zezwól tylko na to, czego potrzebuje integracja.",
         "name": "Nazwa",
         "name_placeholder": "Backend strony",
+        "requests_per_minute": "Żądania na minutę",
+        "requests_per_minute_hint": "Kolejne żądania są odrzucane, aż minie minuta.",
         "scopes": "Uprawnienia",
         "create": "Utwórz klucz",
         "save": "Zapisz zmiany"
@@ -1111,6 +1125,7 @@
         "email": "Adres e-mail",
         "email_placeholder": "ty@example.com",
         "failed": "Nie udało się wysłać. Spróbuj ponownie za chwilę.",
+        "rate_limited": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
         "preview": "Podgląd: adresy e-mail są zbierane tylko w osadzeniach."
       },
       "captions": "Napisy",

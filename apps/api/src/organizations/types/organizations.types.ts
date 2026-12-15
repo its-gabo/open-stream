@@ -1,3 +1,4 @@
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import type { Logger } from "../../common/logging/logger"
 import type { ActivityLogService } from "../../activity/services/activity-log.service"
 import type {
@@ -84,4 +85,5 @@ export type OrganizationModuleDependencies = {
 export type OrganizationRouterDependencies = {
   authSessionService: AuthSessionService
   authCookieService: AuthCookieService
+  rateLimiterService: RateLimiterService
 }

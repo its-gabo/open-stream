@@ -15,7 +15,8 @@ export function createOrganizationsRouter(
 ) {
   const session = requireSession(
     module.authSessionService,
-    module.authCookieService
+    module.authCookieService,
+    module.rateLimiterService
   )
 
   return new Hono()
@@ -34,14 +35,16 @@ export function createOrganizationsRouter(
           "/",
           createOrganizationTeamRouter(
             module.organizationsService,
-            module.organizationTeamService
+            module.organizationTeamService,
+            module.rateLimiterService
           )
         )
         .route(
           "/",
           createOrganizationDeletionRouter(
             module.organizationsService,
-            module.organizationDeletionService
+            module.organizationDeletionService,
+            module.rateLimiterService
           )
         )
     )

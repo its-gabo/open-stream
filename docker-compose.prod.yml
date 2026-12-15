@@ -13,6 +13,7 @@ x-api: &api
   environment:
     DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/open_stream
     REDIS_URL: redis://redis:6379
+    TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
 
 services:
   db:

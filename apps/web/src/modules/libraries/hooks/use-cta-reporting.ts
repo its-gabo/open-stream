@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef } from "react"
 
+import { PLAYER_CTA_FORM_STATES } from "../libraries.constants"
 import { postViewReport, toViewUrl } from "../libraries.utils"
 
+import type { PlayerCtaFormState } from "../libraries.types"
 import type { VideoCtaEventBody, VideoCtaLeadBody } from "@/api/generated-api"
+
+/** The API's answer when a viewer sent too many requests. */
+const HTTP_STATUS_TOO_MANY_REQUESTS = 429
 
 type CtaEvent = { ctaId: string; type: VideoCtaEventBody["type"] }
 
@@ -54,10 +59,13 @@ export function useCtaReporting(
     [viewsUrl, viewId, sendEvent]
   )
 
-  /** Leaves an email address in a form; true once the API took it. */
+  /** Leaves an email address in a form; the state the form is in afterwards. */
   const submitLead = useCallback(
-    async (ctaId: string, body: VideoCtaLeadBody) => {
-      if (!viewsUrl || !viewId) return false
+    async (
+      ctaId: string,
+      body: VideoCtaLeadBody
+    ): Promise<PlayerCtaFormState> => {
+      if (!viewsUrl || !viewId) return PLAYER_CTA_FORM_STATES.FAILED
 
       try {
         const response = await postViewReport(
@@ -65,9 +73,13 @@ export function useCtaReporting(
           body
         )
 
-        return response.ok
+        if (response.ok) return PLAYER_CTA_FORM_STATES.SENT
+
+        return response.status === HTTP_STATUS_TOO_MANY_REQUESTS
+          ? PLAYER_CTA_FORM_STATES.RATE_LIMITED
+          : PLAYER_CTA_FORM_STATES.FAILED
       } catch {
-        return false
+        return PLAYER_CTA_FORM_STATES.FAILED
       }
     },
     [viewsUrl, viewId]

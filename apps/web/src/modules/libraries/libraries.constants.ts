@@ -279,6 +279,8 @@ export const PLAYER_CTA_FORM_STATES = {
   SENDING: "sending",
   SENT: "sent",
   FAILED: "failed",
+  /** The viewer left too many addresses in a short time. */
+  RATE_LIMITED: "rate_limited",
 } as const
 
 /** The controls hide after this long without the pointer moving while the video plays. */

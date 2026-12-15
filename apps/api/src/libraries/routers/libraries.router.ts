@@ -20,7 +20,8 @@ import type { LibrariesRouterDependencies } from "../types/libraries.types"
 export function createLibrariesRouter(module: LibrariesRouterDependencies) {
   const session = requireSession(
     module.authSessionService,
-    module.authCookieService
+    module.authCookieService,
+    module.rateLimiterService
   )
 
   return new Hono().route(
@@ -77,7 +78,8 @@ export function createLibrariesRouter(module: LibrariesRouterDependencies) {
         createLibraryWebhooksRouter(
           module.organizationsService,
           module.librariesService,
-          module.libraryWebhooksService
+          module.libraryWebhooksService,
+          module.rateLimiterService
         )
       )
       .route(
@@ -89,7 +91,8 @@ export function createLibrariesRouter(module: LibrariesRouterDependencies) {
           module.videoProcessingService,
           module.videoPlaybackService,
           module.videoPostersService,
-          module.videoImportsService
+          module.videoImportsService,
+          module.rateLimiterService
         )
       )
       .route(
@@ -116,7 +119,8 @@ export function createLibrariesRouter(module: LibrariesRouterDependencies) {
           module.librariesService,
           module.videoCaptionsService,
           module.videoTranscriptionsService,
-          module.libraryTranscriptionSettingsService
+          module.libraryTranscriptionSettingsService,
+          module.rateLimiterService
         )
       )
       .route(
@@ -125,7 +129,8 @@ export function createLibrariesRouter(module: LibrariesRouterDependencies) {
           module.organizationsService,
           module.librariesService,
           module.videoChapterSuggestionsService,
-          module.libraryChapterGenerationSettingsService
+          module.libraryChapterGenerationSettingsService,
+          module.rateLimiterService
         )
       )
       .route(

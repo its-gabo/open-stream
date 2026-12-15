@@ -4,6 +4,9 @@ import {
 } from "@workspace/shared"
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -33,26 +36,27 @@ import {
   videoSuccessResponseSchema,
   videoUpdateBodySchema,
 } from "../dto/libraries.schemas"
-import { requireLibraryApiKey } from "../middleware/library-api-key.middleware"
-import type { LibraryApiAccessService } from "../services/library-api-access.service"
+import type { RequireLibraryApiKey } from "../middleware/library-api-key.middleware"
 import type { VideoImportsService } from "../services/video-imports.service"
 import type { VideoPlaybackService } from "../services/video-playback.service"
 import type { VideoPostersService } from "../services/video-posters.service"
 import type { VideoProcessingService } from "../services/video-processing.service"
 import type { VideosService } from "../services/videos.service"
 import type { LibraryApiEnv } from "../types/libraries.types"
+import { byLibraryOrganization } from "../utils/library-rate-limit.utils"
 
 /** The library's videos, managed from the customer's own servers with an API key holding each route's scope. */
 export function createLibraryApiVideosRouter(
-  libraryApiAccessService: LibraryApiAccessService,
+  requireLibraryApiKey: RequireLibraryApiKey,
   videosService: VideosService,
   videoPlaybackService: VideoPlaybackService,
   videoProcessingService: VideoProcessingService,
   videoPostersService: VideoPostersService,
-  videoImportsService: VideoImportsService
+  videoImportsService: VideoImportsService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireScope = (scope: LibraryApiKeyScope) =>
-    requireLibraryApiKey(libraryApiAccessService, scope)
+    requireLibraryApiKey(scope)
 
   return new Hono<LibraryApiEnv>()
     .get(
@@ -146,6 +150,11 @@ export function createLibraryApiVideosRouter(
       validateRequest("param", publicVideoParamSchema),
       validateRequest("json", videoImportBodySchema),
       requireScope(LIBRARY_API_KEY_SCOPES.VIDEOS_UPLOAD),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIDEO_IMPORTS_PER_ORGANIZATION,
+        byLibraryOrganization
+      ),
       async (c) => {
         const started = await videoImportsService.startImport(
           c.get("library"),
@@ -359,6 +368,11 @@ export function createLibraryApiVideosRouter(
       }),
       validateRequest("param", publicVideoParamSchema),
       requireScope(LIBRARY_API_KEY_SCOPES.VIDEOS_MANAGE),
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIDEO_REPROCESSES_PER_ORGANIZATION,
+        byLibraryOrganization
+      ),
       async (c) => {
         const queued = await videoProcessingService.reprocessVideo(
           c.get("library"),

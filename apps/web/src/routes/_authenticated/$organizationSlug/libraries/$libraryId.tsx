@@ -8,6 +8,8 @@ import { P, match } from "ts-pattern"
 
 import { useLibraryQuery } from "@/api/queries/libraries/useLibraryQuery"
 import { useOrganizationQuery } from "@/api/queries/organizations/useOrganizationQuery"
+import { RateLimitedNotice } from "@/components/rate-limited-notice"
+import { isRateLimitedError } from "@/lib/api-errors"
 import { LibraryHeader } from "@/modules/libraries/components/library-header"
 
 export const Route = createFileRoute(
@@ -20,21 +22,34 @@ function LibraryLayoutRoute() {
   const { t } = useTranslation()
   const { organizationSlug, libraryId } = Route.useParams()
   const { data: organizationData } = useOrganizationQuery(organizationSlug)
-  const { data: library, isPending } = useLibraryQuery(
-    organizationSlug,
-    libraryId
-  )
+  const {
+    data: library,
+    error,
+    isPending,
+    isFetching,
+    refetch: refetchLibrary,
+  } = useLibraryQuery(organizationSlug, libraryId)
 
   return (
     <div className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <div className="mx-auto w-full max-w-5xl">
         <Card className="gap-0 overflow-hidden py-0">
-          {match({ isPending, library })
+          {match({
+            isPending,
+            isRateLimited: isRateLimitedError(error),
+            library,
+          })
             .with({ isPending: true }, () => (
               <section className="space-y-4 p-4 sm:p-5">
                 <Skeleton className="h-8 w-52" />
                 <Skeleton className="h-40 w-full" />
               </section>
+            ))
+            .with({ isRateLimited: true, library: P.nullish }, () => (
+              <RateLimitedNotice
+                isRetrying={isFetching}
+                onRetry={() => void refetchLibrary()}
+              />
             ))
             .with({ library: P.nullish }, () => (
               <section className="flex flex-col items-center gap-4 p-10 text-center">

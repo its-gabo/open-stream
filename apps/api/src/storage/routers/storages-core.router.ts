@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { paginationQuerySchema } from "../../common/http/pagination/pagination.schemas"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
@@ -15,6 +18,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { STORAGE_ROUTE_ERROR_DESCRIPTIONS } from "../constants/storages-openapi.constants"
 import { STORAGE_SUCCESS_RESULTS } from "../dto/storages.responses"
 import {
@@ -34,7 +38,8 @@ import type { StorageEnv } from "../types/storage.types"
 /** Storages of an active organization; owner-only, as they hold credentials. */
 export function createStoragesCoreRouter(
   organizationsService: OrganizationsService,
-  storagesService: StoragesService
+  storagesService: StoragesService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireOwner = [
     requireOrganizationMembership(organizationsService),
@@ -45,6 +50,12 @@ export function createStoragesCoreRouter(
     ...requireOwner,
     requireStorage(storagesService),
   ] as const
+
+  const limitConnectionTests = rateLimit(
+    rateLimiterService,
+    RATE_LIMIT_POLICIES.CONNECTION_TESTS_PER_ORGANIZATION,
+    byOrganization
+  )
 
   return new Hono<StorageEnv>()
     .get(
@@ -94,6 +105,7 @@ export function createStoragesCoreRouter(
       validateRequest("param", organizationParamSchema),
       validateRequest("json", storageCreateBodySchema),
       ...requireOwner,
+      limitConnectionTests,
       async (c) => {
         const created = await storagesService.createStorage(
           c.get("organizationAccess"),
@@ -124,6 +136,7 @@ export function createStoragesCoreRouter(
       validateRequest("param", organizationParamSchema),
       validateRequest("json", storageConnectionTestBodySchema),
       ...requireOwner,
+      limitConnectionTests,
       async (c) => {
         const result = await storagesService.testConnection(c.req.valid("json"))
 
@@ -172,6 +185,7 @@ export function createStoragesCoreRouter(
       validateRequest("param", storageParamSchema),
       validateRequest("json", storageUpdateBodySchema),
       ...requireOwnedStorage,
+      limitConnectionTests,
       async (c) => {
         const updated = await storagesService.updateStorage(
           c.get("storage"),
@@ -231,6 +245,7 @@ export function createStoragesCoreRouter(
       }),
       validateRequest("param", storageParamSchema),
       ...requireOwnedStorage,
+      limitConnectionTests,
       async (c) => {
         const result = await storagesService.testSavedStorage(c.get("storage"))
 

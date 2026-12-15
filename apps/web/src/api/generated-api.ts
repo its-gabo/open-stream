@@ -1310,6 +1310,11 @@ export interface LibraryApiKey {
   id: string
   lastUsedAt: string | null
   name: string
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  requestsPerMinute: number
   scopes: LibraryApiKeyScope[]
 }
 
@@ -1319,6 +1324,11 @@ export interface LibraryApiKeyCreateBody {
    * @maxLength 80
    */
   name: string
+  /**
+   * @min 10
+   * @max 100000
+   */
+  requestsPerMinute?: number
   /** @minItems 1 */
   scopes: (
     | "videos:read"
@@ -1361,6 +1371,11 @@ export interface LibraryApiKeyUpdateBody {
    * @maxLength 80
    */
   name?: string
+  /**
+   * @min 10
+   * @max 100000
+   */
+  requestsPerMinute?: number
   /** @minItems 1 */
   scopes?: (
     | "videos:read"

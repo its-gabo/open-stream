@@ -12,10 +12,26 @@ describe("App config", () => {
       ...VALID_ENVIRONMENT,
       NODE_ENV: "production",
       WEB_ORIGIN: "https://app.test/some/path",
+      TRUSTED_PROXY_HOPS: "1",
     })
 
     expect(config.AUTH_COOKIE_SECURE).toBe(true)
     expect(config.WEB_ORIGIN).toBe("https://app.test")
+  })
+
+  it("trusts no proxies by default outside production", () => {
+    expect(readConfig(VALID_ENVIRONMENT).TRUSTED_PROXY_HOPS).toBe(0)
+  })
+
+  it("accepts production without any proxy when it says so", () => {
+    const config = readConfig({
+      ...VALID_ENVIRONMENT,
+      NODE_ENV: "production",
+      WEB_ORIGIN: "https://app.test",
+      TRUSTED_PROXY_HOPS: "0",
+    })
+
+    expect(config.TRUSTED_PROXY_HOPS).toBe(0)
   })
 
   it.each(REJECTED_ENVIRONMENTS)(

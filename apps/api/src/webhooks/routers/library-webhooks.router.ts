@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -17,6 +20,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { WEBHOOK_ROUTE_ERROR_DESCRIPTIONS } from "../constants/webhooks-openapi.constants"
 import { WEBHOOK_SUCCESS_RESULTS } from "../dto/webhooks.responses"
 import {
@@ -36,7 +40,8 @@ import { WEBHOOK_PATH } from "../constants/webhooks.constants"
 export function createLibraryWebhooksRouter(
   organizationsService: OrganizationsService,
   librariesService: LibrariesService,
-  libraryWebhooksService: LibraryWebhooksService
+  libraryWebhooksService: LibraryWebhooksService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireOwnerOfLibrary = [
     requireOrganizationMembership(organizationsService),
@@ -44,6 +49,12 @@ export function createLibraryWebhooksRouter(
     requireOrganizationOwner,
     requireLibrary(librariesService),
   ] as const
+
+  const limitWebhookSends = rateLimit(
+    rateLimiterService,
+    RATE_LIMIT_POLICIES.WEBHOOK_SENDS_PER_ORGANIZATION,
+    byOrganization
+  )
 
   return new Hono<LibraryEnv>()
     .get(
@@ -177,6 +188,7 @@ export function createLibraryWebhooksRouter(
       }),
       validateRequest("param", libraryParamSchema),
       ...requireOwnerOfLibrary,
+      limitWebhookSends,
       async (c) => {
         const queued = await libraryWebhooksService.sendTestEvent(
           c.get("library"),
@@ -240,6 +252,7 @@ export function createLibraryWebhooksRouter(
       }),
       validateRequest("param", webhookDeliveryParamSchema),
       ...requireOwnerOfLibrary,
+      limitWebhookSends,
       async (c) => {
         const resent = await libraryWebhooksService.resendDelivery(
           c.get("library"),

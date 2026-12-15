@@ -2111,6 +2111,11 @@
               "$ref": "#/components/schemas/LibraryApiKeyScope"
             }
           },
+          "requestsPerMinute": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -2129,7 +2134,15 @@
             ]
           }
         },
-        "required": ["id", "name", "hint", "scopes", "createdAt", "lastUsedAt"],
+        "required": [
+          "id",
+          "name",
+          "hint",
+          "scopes",
+          "requestsPerMinute",
+          "createdAt",
+          "lastUsedAt"
+        ],
         "additionalProperties": false
       },
       "LibraryApiKeyScope": {
@@ -2207,6 +2220,11 @@
                 "leads:read"
               ]
             }
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100000
           }
         },
         "required": ["name", "scopes"]
@@ -2256,6 +2274,11 @@
                 "leads:read"
               ]
             }
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100000
           }
         }
       },
@@ -5768,6 +5791,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -5820,6 +5853,16 @@
           },
           "422": {
             "description": "Request body or query is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -5924,6 +5967,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -5973,6 +6026,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -6005,6 +6068,16 @@
           },
           "422": {
             "description": "Verification link is invalid or expired, or the request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6045,6 +6118,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6094,6 +6177,16 @@
           },
           "422": {
             "description": "Request body or query is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6172,6 +6265,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -6214,6 +6317,16 @@
           },
           "404": {
             "description": "Organization does not exist or the user is not a member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6308,6 +6421,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -6369,6 +6492,16 @@
           },
           "404": {
             "description": "Organization does not exist or the user is not a member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6455,6 +6588,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -6534,6 +6677,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -6596,6 +6749,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6685,6 +6848,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6791,6 +6964,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -6873,6 +7056,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -6969,6 +7162,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7058,6 +7261,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7128,6 +7341,16 @@
           },
           "409": {
             "description": "Organization is not scheduled for deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -7217,6 +7440,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -7315,6 +7548,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7376,6 +7619,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -7428,6 +7681,16 @@
           },
           "422": {
             "description": "Link is invalid, expired or not for the signed-in owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -7507,6 +7770,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -7619,6 +7892,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7708,6 +7991,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7780,6 +8073,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -7884,6 +8187,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -7981,6 +8294,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -8060,6 +8383,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -8132,6 +8465,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8219,6 +8562,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8318,6 +8671,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8432,6 +8795,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -8531,6 +8904,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -8603,6 +8986,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8690,6 +9083,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8789,6 +9192,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -8903,6 +9316,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9002,6 +9425,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9074,6 +9507,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -9186,6 +9629,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9248,6 +9701,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -9342,6 +9805,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9424,6 +9897,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -9528,6 +10011,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9610,6 +10103,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -9704,6 +10207,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9776,6 +10289,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -9870,6 +10393,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9952,6 +10485,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -10058,6 +10601,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10150,6 +10703,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -10263,6 +10826,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10355,6 +10928,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -10461,6 +11044,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10550,6 +11143,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10630,6 +11233,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -10744,6 +11357,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10824,6 +11447,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -10918,6 +11551,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -10997,6 +11640,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -11069,6 +11722,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -11158,6 +11821,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -11281,6 +11954,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -11353,6 +12036,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -11447,6 +12140,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -11518,6 +12221,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -11622,6 +12335,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -11711,6 +12434,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -11827,6 +12560,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -11929,6 +12672,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -12068,6 +12821,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -12225,6 +12988,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The video storage is unavailable",
             "content": {
@@ -12353,6 +13126,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -12454,6 +13237,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The video storage is unavailable",
             "content": {
@@ -12546,6 +13339,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -12663,6 +13466,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The video storage is unavailable",
             "content": {
@@ -12770,6 +13583,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -12850,6 +13673,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -12939,6 +13772,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13036,6 +13879,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13149,6 +14002,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -13248,6 +14111,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -13340,6 +14213,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13447,6 +14330,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13566,6 +14459,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13700,6 +14603,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -13792,6 +14705,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -13916,6 +14839,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14014,6 +14947,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14096,6 +15039,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -14213,6 +15166,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -14339,6 +15302,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14456,6 +15429,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14549,6 +15532,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -14685,6 +15678,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14793,6 +15796,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -14873,6 +15886,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -14982,6 +16005,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -15108,6 +16141,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -15188,6 +16231,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -15919,6 +16972,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -16003,6 +17066,16 @@
           },
           "422": {
             "description": "Request body or query is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -16193,6 +17266,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -16277,6 +17360,16 @@
           },
           "422": {
             "description": "Validation failed, consent was not given, or the call to action is not an email form",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -16625,6 +17718,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -16720,6 +17823,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -16808,6 +17921,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -16911,6 +18034,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17024,6 +18157,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -17114,6 +18257,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17216,6 +18369,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -17303,6 +18466,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17407,6 +18580,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -17497,6 +18680,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17603,6 +18796,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17730,6 +18933,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -17885,6 +19098,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The video storage is unavailable",
             "content": {
@@ -18011,6 +19234,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18108,6 +19341,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18176,6 +19419,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -18280,6 +19533,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18368,6 +19631,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -18479,6 +19752,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18569,6 +19852,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -18683,6 +19976,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18789,6 +20092,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18887,6 +20200,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -19004,6 +20327,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -19136,6 +20469,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -19226,6 +20569,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -19357,6 +20710,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -19465,6 +20828,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -19589,6 +20962,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -19697,6 +21080,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -19821,6 +21214,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -19904,6 +21307,16 @@
           },
           "422": {
             "description": "Request body or query is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {
@@ -20012,6 +21425,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -20094,6 +21517,16 @@
           },
           "423": {
             "description": "Organization is pending deletion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; `Retry-After` says how many seconds to wait",
             "content": {
               "application/json": {
                 "schema": {

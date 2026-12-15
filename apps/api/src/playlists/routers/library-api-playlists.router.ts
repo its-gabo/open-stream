@@ -17,8 +17,7 @@ import {
   playbackUrlCreateBodySchema,
   publicLibraryParamSchema,
 } from "../../libraries/dto/libraries.schemas"
-import { requireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
-import type { LibraryApiAccessService } from "../../libraries/services/library-api-access.service"
+import type { RequireLibraryApiKey } from "../../libraries/middleware/library-api-key.middleware"
 import type { LibraryApiEnv } from "../../libraries/types/libraries.types"
 import { PLAYLIST_ROUTE_ERROR_DESCRIPTIONS } from "../constants/playlists-openapi.constants"
 import { PLAYLIST_SUCCESS_RESULTS } from "../dto/playlists.responses"
@@ -36,12 +35,12 @@ import type { PlaylistsService } from "../services/playlists.service"
 
 /** The library's playlists, managed from the customer's own servers with an API key holding each route's scope. */
 export function createLibraryApiPlaylistsRouter(
-  libraryApiAccessService: LibraryApiAccessService,
+  requireLibraryApiKey: RequireLibraryApiKey,
   playlistsService: PlaylistsService,
   playlistPlaybackService: PlaylistPlaybackService
 ) {
   const requireScope = (scope: LibraryApiKeyScope) =>
-    requireLibraryApiKey(libraryApiAccessService, scope)
+    requireLibraryApiKey(scope)
 
   return new Hono<LibraryApiEnv>()
     .get(

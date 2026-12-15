@@ -8,6 +8,8 @@ import type { ChapterGenerationClient } from "./chapter-generation/types/chapter
 import { createCtasModule } from "./ctas/ctas.module"
 import { createLoggingModule } from "./common/logging/logging.module"
 import type { LogSink } from "./common/logging/logging.types"
+import { createRateLimitModule } from "./common/rate-limit/rate-limit.module"
+import type { RateLimitStore } from "./common/rate-limit/rate-limit.types"
 import type { AppConfig } from "./config/app.config"
 import { createDatabase } from "./db/database"
 import { createEmailModule } from "./email/email.module"
@@ -28,6 +30,7 @@ export type AppModuleOverrides = {
   mediaToolkit?: MediaToolkit
   transcriptionClient?: TranscriptionClient
   chapterGenerationClient?: ChapterGenerationClient
+  rateLimitStore?: RateLimitStore
 }
 
 /**
@@ -40,6 +43,11 @@ export function createAppModule(
 ) {
   const logging = createLoggingModule({ config, logSink: overrides.logSink })
   const database = createDatabase(config.DATABASE_URL)
+  const rateLimit = createRateLimitModule({
+    config,
+    logger: logging.logger,
+    rateLimitStore: overrides.rateLimitStore,
+  })
   const outbox = createOutboxModule({ db: database.db })
   const email = createEmailModule({ config })
   const activity = createActivityModule({ db: database.db })
@@ -132,6 +140,7 @@ export function createAppModule(
     config,
     db: database.db,
     ...logging,
+    ...rateLimit,
     ...outbox,
     ...email,
     ...auth,
@@ -148,6 +157,7 @@ export function createAppModule(
     ...chapterGeneration,
     async close() {
       email.emailSenderService.close()
+      await rateLimit.rateLimiterService.close()
       await database.close()
     },
   }

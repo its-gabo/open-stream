@@ -1,5 +1,8 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -20,6 +23,7 @@ import {
   requireOrganizationOwner,
 } from "../../organizations/middleware/organization-access.middleware"
 import type { OrganizationsService } from "../../organizations/services/organizations.service"
+import { byOrganization } from "../../organizations/utils/organization-rate-limit.utils"
 import { CHAPTER_GENERATION_ROUTE_ERROR_DESCRIPTIONS } from "../constants/chapter-generation-openapi.constants"
 import { CHAPTER_GENERATION_SUCCESS_RESULTS } from "../dto/chapter-generation.responses"
 import {
@@ -40,7 +44,8 @@ export function createVideoChapterGenerationRouter(
   organizationsService: OrganizationsService,
   librariesService: LibrariesService,
   videoChapterSuggestionsService: VideoChapterSuggestionsService,
-  libraryChapterGenerationSettingsService: LibraryChapterGenerationSettingsService
+  libraryChapterGenerationSettingsService: LibraryChapterGenerationSettingsService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireMemberOfLibrary = [
     requireOrganizationMembership(organizationsService),
@@ -75,6 +80,11 @@ export function createVideoChapterGenerationRouter(
       validateRequest("param", videoParamSchema),
       validateRequest("json", videoChapterSuggestionRequestBodySchema),
       ...requireMemberOfLibrary,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.CHAPTER_SUGGESTIONS_PER_ORGANIZATION,
+        byOrganization
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(

@@ -151,6 +151,13 @@ export const LIBRARY_API_KEY_LIMITS = {
   NAME_MAX_LENGTH: 80,
 } as const
 
+/** How many requests a library API key may make per minute; each key has its own. */
+export const LIBRARY_API_KEY_REQUESTS_PER_MINUTE = {
+  DEFAULT: 600,
+  MIN: 10,
+  MAX: 100_000,
+} as const
+
 /** HLS renditions a library can transcode to, named by the short side of the picture. */
 export const VIDEO_QUALITIES = {
   P360: "360p",

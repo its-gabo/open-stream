@@ -1,5 +1,13 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import {
+  byClientIp,
+  byClientIpAndParam,
+  byParam,
+  rateLimit,
+} from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -28,7 +36,16 @@ import type { VideoViewsService } from "../services/video-views.service"
  * under the same rules as playback. Mount below the library API, whose CORS
  * headers allow any origin.
  */
-export function createVideoViewsRouter(videoViewsService: VideoViewsService) {
+export function createVideoViewsRouter(
+  videoViewsService: VideoViewsService,
+  rateLimiterService: RateLimiterService
+) {
+  const limitReportsPerAddress = rateLimit(
+    rateLimiterService,
+    RATE_LIMIT_POLICIES.PLAYER_REPORTS_PER_IP,
+    byClientIp
+  )
+
   return new Hono()
     .post(
       "/:libraryId/videos/:videoId/views",
@@ -50,6 +67,12 @@ export function createVideoViewsRouter(videoViewsService: VideoViewsService) {
       validateRequest("param", publicVideoParamSchema),
       validateRequest("query", playbackQuerySchema),
       validateRequest("json", videoViewStartBodySchema),
+      limitReportsPerAddress,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIEW_START_PER_IP_AND_VIDEO,
+        byClientIpAndParam("videoId")
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(
@@ -82,6 +105,12 @@ export function createVideoViewsRouter(videoViewsService: VideoViewsService) {
       }),
       validateRequest("param", videoViewParamSchema),
       validateRequest("json", videoViewProgressBodySchema),
+      limitReportsPerAddress,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.VIEW_PROGRESS_PER_VIEW,
+        byParam("viewId")
+      ),
       async (c) =>
         c.json(
           createApiSuccessResponse(

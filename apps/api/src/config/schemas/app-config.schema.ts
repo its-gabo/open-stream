@@ -11,6 +11,7 @@ import { emailConfigSchema } from "./email-config.schema"
 import { loggingConfigSchema } from "./logging-config.schema"
 import { organizationsConfigSchema } from "./organizations-config.schema"
 import { outboxConfigSchema } from "./outbox-config.schema"
+import { rateLimitConfigSchema } from "./rate-limit-config.schema"
 import { serverConfigSchema } from "./server-config.schema"
 import { storageConfigSchema } from "./storage-config.schema"
 import { transcriptionConfigSchema } from "./transcription-config.schema"
@@ -25,6 +26,7 @@ const environmentSchema = z.object({
   ...authConfigSchema.shape,
   ...emailConfigSchema.shape,
   ...outboxConfigSchema.shape,
+  ...rateLimitConfigSchema.shape,
   ...organizationsConfigSchema.shape,
   ...storageConfigSchema.shape,
   ...videoProcessingConfigSchema.shape,
@@ -36,12 +38,24 @@ const environmentSchema = z.object({
 
 /**
  * Validated environment. Cookies default to `Secure` in production, and
- * production must serve the web app over HTTPS with secure cookies.
+ * production must serve the web app over HTTPS with secure cookies and say
+ * how many proxies are in front of the API.
  */
 export const appConfigSchema = environmentSchema
+  .refine(
+    (environment) =>
+      environment.NODE_ENV !== APP_ENVIRONMENTS.PRODUCTION ||
+      environment.TRUSTED_PROXY_HOPS !== undefined,
+    {
+      message:
+        "Production requires the number of reverse proxies in front of the API: 1 behind one proxy, 0 without any",
+      path: ["TRUSTED_PROXY_HOPS"],
+    }
+  )
   .transform((environment) => ({
     ...environment,
     WEB_ORIGIN: new URL(environment.WEB_ORIGIN).origin,
+    TRUSTED_PROXY_HOPS: environment.TRUSTED_PROXY_HOPS ?? 0,
     AUTH_COOKIE_SECURE:
       environment.AUTH_COOKIE_SECURE ??
       environment.NODE_ENV === APP_ENVIRONMENTS.PRODUCTION,

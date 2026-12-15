@@ -77,6 +77,22 @@ export const REJECTED_API_KEY_BODIES = [
     description: "a name that is too long",
     body: { name: "x".repeat(81), scopes: ["videos:read"] },
   },
+  {
+    description: "too few requests per minute",
+    body: { name: "Server", scopes: ["videos:read"], requestsPerMinute: 9 },
+  },
+  {
+    description: "too many requests per minute",
+    body: {
+      name: "Server",
+      scopes: ["videos:read"],
+      requestsPerMinute: 100_001,
+    },
+  },
+  {
+    description: "a fraction of a request per minute",
+    body: { name: "Server", scopes: ["videos:read"], requestsPerMinute: 12.5 },
+  },
 ] as const
 
 export const BYTE_RANGES = [

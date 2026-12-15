@@ -1,5 +1,9 @@
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
+import { byUser } from "../../auth/utils/session-rate-limit.utils"
+import { rateLimit } from "../../common/http/middleware/rate-limit.middleware"
+import { RATE_LIMIT_POLICIES } from "../../common/rate-limit/rate-limit.constants"
+import type { RateLimiterService } from "../../common/rate-limit/rate-limiter.service"
 import { OPENAPI_TAGS } from "../../common/http/openapi/openapi.constants"
 import {
   describeApiErrorResponses,
@@ -26,7 +30,8 @@ import type { OrganizationEnv } from "../types/organizations.types"
 
 export function createOrganizationDeletionRouter(
   organizationsService: OrganizationsService,
-  organizationDeletionService: OrganizationDeletionService
+  organizationDeletionService: OrganizationDeletionService,
+  rateLimiterService: RateLimiterService
 ) {
   const requireMembership = requireOrganizationMembership(organizationsService)
 
@@ -53,6 +58,11 @@ export function createOrganizationDeletionRouter(
       requireMembership,
       requireActiveOrganization,
       requireOrganizationOwner,
+      rateLimit(
+        rateLimiterService,
+        RATE_LIMIT_POLICIES.ORGANIZATION_DELETIONS_PER_USER,
+        byUser
+      ),
       async (c) => {
         const scheduled = await organizationDeletionService.scheduleDeletion(
           c.get("organizationAccess"),

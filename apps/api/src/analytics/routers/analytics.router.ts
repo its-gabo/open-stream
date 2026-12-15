@@ -9,7 +9,13 @@ export function createAnalyticsRouter(module: AnalyticsRouterDependencies) {
   return new Hono().route(
     "/organizations",
     new Hono<AuthenticatedEnv>()
-      .use(requireSession(module.authSessionService, module.authCookieService))
+      .use(
+        requireSession(
+          module.authSessionService,
+          module.authCookieService,
+          module.rateLimiterService
+        )
+      )
       .route(
         "/",
         createOrganizationAnalyticsRouter(

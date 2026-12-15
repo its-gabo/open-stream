@@ -1,0 +1,2 @@
+ALTER TABLE "library_api_keys" ADD COLUMN "requests_per_minute" integer DEFAULT 600 NOT NULL;--> statement-breakpoint
+ALTER TABLE "library_api_keys" ADD CONSTRAINT "library_api_keys_requests_per_minute_check" CHECK ("library_api_keys"."requests_per_minute" between 10 and 100000);

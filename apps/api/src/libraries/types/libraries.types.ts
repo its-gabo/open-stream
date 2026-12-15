@@ -84,7 +84,7 @@ export type PublicLibrary = LibraryProfile & {
 }
 
 export type LibraryApiAuthentication = {
-  library: LibraryProfile
+  library: PublicLibrary
   apiKey: LibraryApiKeyRecord
 }
 

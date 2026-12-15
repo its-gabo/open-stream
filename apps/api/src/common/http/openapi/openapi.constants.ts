@@ -72,4 +72,6 @@ export const OPENAPI_DOCUMENTATION: GenerateSpecOptions["documentation"] = {
 export const API_ERROR_RESPONSE_DESCRIPTIONS = {
   ORIGIN_NOT_ALLOWED: "Request did not come from the web app origin",
   VALIDATION_FAILED: "Request body or query is invalid",
+  RATE_LIMITED:
+    "Too many requests; `Retry-After` says how many seconds to wait",
 } as const

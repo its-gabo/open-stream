@@ -68,7 +68,8 @@ describe("Activity log (e2e)", () => {
       method: "PATCH",
       body: { name: "Brand" },
       headers: {
-        "x-forwarded-for": "203.0.113.7, 10.0.0.2",
+        // The proxy appends the real address; the entry before it was forged by the client.
+        "x-forwarded-for": "10.0.0.2, 203.0.113.7",
         "user-agent": "Activity test",
       },
     })

@@ -70,7 +70,12 @@ export class LibraryApiKeysRepository {
     changes: Partial<
       Pick<
         NewLibraryApiKeyRecord,
-        "name" | "scopes" | "keyHash" | "keyHint" | "lastUsedAt"
+        | "name"
+        | "scopes"
+        | "requestsPerMinute"
+        | "keyHash"
+        | "keyHint"
+        | "lastUsedAt"
       >
     >,
     transaction: Transaction

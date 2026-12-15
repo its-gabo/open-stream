@@ -34,7 +34,19 @@ import type { ChapterGenerationProviderDto } from "../dto/chapter-generation.sch
 
 const VIDEO_DURATION_SECONDS = 120
 
-/** Cues spread over the video, so chapters can be snapped to their starts. */
+/** Too much speech for one request: it is asked about in two. */
+const LONG_LESSON_VTT = [
+  "WEBVTT",
+  "",
+  ...Array.from({ length: 440 }, (_, index) => {
+    const start = new Date(index * 250).toISOString().slice(11, 23)
+    const end = new Date((index + 1) * 250).toISOString().slice(11, 23)
+
+    return `${start} --> ${end}\nStart ${"word ".repeat(80)}end.\n`
+  }),
+].join("\n")
+
+/** Sentences spread over the video, each in a cue of its own. */
 const LESSON_VTT = [
   "WEBVTT",
   "",
@@ -121,7 +133,7 @@ describe("Chapter generation (e2e)", () => {
   }
 
   /** Uploads and processes a video, then gives it an English track. */
-  const createVideoWithCaptions = async () => {
+  const createVideoWithCaptions = async (captions = LESSON_VTT) => {
     const { video } = (
       await (
         await memberClient.post(`${libraryPath}/videos`, { title: "Lesson 1" })
@@ -147,7 +159,7 @@ describe("Chapter generation (e2e)", () => {
     form.append("language", "en")
     form.append("label", "English")
     form.append("kind", "subtitles")
-    form.append("file", new File([LESSON_VTT], "lesson.vtt"))
+    form.append("file", new File([captions], "lesson.vtt"))
 
     const { caption } = (
       await (
@@ -386,9 +398,9 @@ describe("Chapter generation (e2e)", () => {
         status: 200,
         body: chatCompletionAnswer({
           chapters: [
-            { startSeconds: 0, title: "Welcome" },
-            { startSeconds: 31, title: "Installing the tools" },
-            { startSeconds: 62, title: "Your first program" },
+            { startLine: 1, title: "Welcome" },
+            { startLine: 2, title: "Installing the tools" },
+            { startLine: 3, title: "Your first program" },
           ],
         }),
       }
@@ -413,8 +425,9 @@ describe("Chapter generation (e2e)", () => {
       expect(request!.body!.response_format).toMatchObject({
         type: "json_schema",
       })
-      expect(prompt).toContain("[1] Hello and welcome to the course.")
-      expect(prompt).toContain("[31] Let's install the tools.")
+      expect(prompt).toContain("Video title: Lesson 1")
+      expect(prompt).toContain("[1] (0:01) Hello and welcome to the course.")
+      expect(prompt).toContain("[2] (0:31) Let's install the tools.")
       expect(video.chapters).toEqual([])
     })
 
@@ -426,12 +439,12 @@ describe("Chapter generation (e2e)", () => {
         status: 200,
         body: chatCompletionAnswer({
           chapters: [
-            { startSeconds: 62, title: "  Your   first program " },
-            { startSeconds: 3, title: "Intro" },
-            { startSeconds: 33, title: "Installing the tools" },
-            { startSeconds: 35, title: "Installing, said twice" },
-            { startSeconds: 500, title: "After the end" },
-            { startSeconds: 90, title: "   " },
+            { startLine: 3, title: "  Your   first program " },
+            { startLine: 1, title: "Intro" },
+            { startLine: 2, title: "Installing the tools" },
+            { startLine: 2, title: "Installing, said twice" },
+            { startLine: 500, title: "After the end" },
+            { startLine: 4, title: "   " },
           ],
         }),
       }
@@ -443,6 +456,35 @@ describe("Chapter generation (e2e)", () => {
         { startSeconds: 31.5, title: "Installing the tools" },
         { startSeconds: 62.25, title: "Your first program" },
       ])
+    })
+
+    it("asks about a long transcript in sections, and merges their chapters", async () => {
+      const provider = await useProvider()
+      const { videoId, captionId } =
+        await createVideoWithCaptions(LONG_LESSON_VTT)
+
+      generationServer.answer = {
+        status: 200,
+        body: chatCompletionAnswer({
+          chapters: [
+            { startLine: 1, title: "First half" },
+            { startLine: 321, title: "Second half" },
+          ],
+        }),
+      }
+
+      const response = await suggestChapters(videoId, captionId)
+      const [usage] = await testApp.appModule.db
+        .select({ tokens: chapterGenerationUsages.tokens })
+        .from(chapterGenerationUsages)
+        .where(eq(chapterGenerationUsages.providerId, provider.id))
+
+      expect((await response.json()).data.chapters).toEqual([
+        { startSeconds: 0, title: "First half" },
+        { startSeconds: 80, title: "Second half" },
+      ])
+      expect(completionRequests()).toHaveLength(2)
+      expect(usage!.tokens).toBe(240)
     })
 
     it("needs the library to have a provider, and a track of the video", async () => {
@@ -488,11 +530,11 @@ describe("Chapter generation (e2e)", () => {
         code: "video.chapter_generation.invalid_answer",
       },
       {
-        name: "no chapter lies within the video",
+        name: "no chapter starts at a line of the transcript",
         answer: {
           status: 200,
           body: chatCompletionAnswer({
-            chapters: [{ startSeconds: 900, title: "Later" }],
+            chapters: [{ startLine: 900, title: "Later" }],
           }),
         },
         status: 503,
@@ -569,7 +611,7 @@ describe("Chapter generation (e2e)", () => {
       const provider = await useProvider()
       const { videoId, captionId } = await createVideoWithCaptions()
       const { usage: _usage, ...withoutUsage } = chatCompletionAnswer({
-        chapters: [{ startSeconds: 0, title: "Welcome" }],
+        chapters: [{ startLine: 1, title: "Welcome" }],
       })
       generationServer.answer = { status: 200, body: withoutUsage }
 

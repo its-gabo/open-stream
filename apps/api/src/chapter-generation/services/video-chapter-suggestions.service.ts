@@ -1,27 +1,21 @@
-import { match } from "ts-pattern"
 import type { ActivityActor } from "../../activity/types/activity.types"
 import type { VideoCaptionsService } from "../../captions/services/video-captions.service"
 import { DomainError } from "../../common/errors/domain-error"
 import type { Logger } from "../../common/logging/logger"
 import { toError } from "../../common/utils/error.utils"
 import type { LibraryProfile } from "../../libraries/types/libraries.types"
-import { CHAPTER_GENERATION_FAILURES } from "../constants/chapter-generation.constants"
 import type { VideoChapterSuggestionRequestBody } from "../dto/chapter-generation.schemas"
 import { ChapterGenerationProviderError } from "../errors/chapter-generation-provider.error"
 import { CHAPTER_GENERATION_ERRORS } from "../errors/chapter-generation.errors"
 import type { ChapterGenerationProvidersRepository } from "../repository/chapter-generation-providers.repository"
 import type {
   ChapterGenerationClient,
-  ChapterGenerationFailure,
-  ChapterProposal,
   VideoChapterSuggestions,
 } from "../types/chapter-generation.types"
-import {
-  buildChapterPrompt,
-  estimatePromptTokens,
-} from "../utils/chapter-prompt.utils"
+import { toChapterGenerationError } from "../utils/chapter-generation-failure.utils"
+import { buildChapterRequests } from "../utils/chapter-prompt.utils"
 import { toSuggestedChapters } from "../utils/chapter-suggestion.utils"
-import { toTranscriptLines } from "../utils/chapter-transcript.utils"
+import { sumTokensUsed } from "../utils/chapter-usage.utils"
 import type { ChapterGenerationProvidersService } from "./chapter-generation-providers.service"
 
 /**
@@ -39,11 +33,13 @@ export class VideoChapterSuggestionsService {
   ) {}
 
   /**
-   * Tokens for the request are reserved from the provider's monthly limit
-   * before it is asked, and replaced by what it used once it answers: its
-   * own count, or the reservation when it gives none. A failed request
-   * counts only the tokens the provider says it used. `abortSignal`, e.g.
-   * the member's connection closing, cancels the request to the provider.
+   * A long transcript is asked about in sections, all at once. Tokens for
+   * every request are reserved from the provider's monthly limit before it
+   * is asked, and replaced by what they used once all have finished: the
+   * provider's own count, or the reservation when it gives none. A failed
+   * request counts only the tokens the provider says it used, and fails the
+   * suggestion. `abortSignal`, e.g. the member's connection closing,
+   * cancels the requests to the provider.
    */
   async suggestChapters(
     library: LibraryProfile,
@@ -60,14 +56,16 @@ export class VideoChapterSuggestionsService {
     if (!provider)
       throw new DomainError(CHAPTER_GENERATION_ERRORS.NOT_CONFIGURED)
 
-    const { durationSeconds, cues } =
-      await this.videoCaptionsService.readCaptionCues(library, {
+    const { cues, ...video } = await this.videoCaptionsService.readCaptionCues(
+      library,
+      {
         videoId,
         captionId,
-      })
-    const transcript = toTranscriptLines(cues ?? [])
+      }
+    )
+    const requests = buildChapterRequests(video, cues ?? [])
 
-    if (transcript.length === 0) {
+    if (requests.length === 0) {
       throw new DomainError(CHAPTER_GENERATION_ERRORS.NO_SPEECH)
     }
 
@@ -83,50 +81,40 @@ export class VideoChapterSuggestionsService {
       )
     }
 
-    const prompt = buildChapterPrompt(transcript, durationSeconds)
-    const inputTokens = estimatePromptTokens(prompt)
     const reservation =
       await this.chapterGenerationProvidersService.reserveTokens(provider, {
         videoId,
         requestedById: actor.userId,
-        inputTokens,
+        inputTokens: requests.reduce(
+          (sum, { inputTokens }) => sum + inputTokens,
+          0
+        ),
+        answerCount: requests.length,
       })
-    let proposal: ChapterProposal
-
-    try {
-      proposal = await this.chapterGenerationClient.proposeChapters(endpoint, {
+    const proposals = requests.map(({ prompt }) =>
+      this.chapterGenerationClient.proposeChapters(endpoint, {
         prompt,
         maxOutputTokens: reservation.maxOutputTokens,
         abortSignal,
       })
-    } catch (error) {
-      if (!(error instanceof ChapterGenerationProviderError)) {
-        await this.settleTokens(reservation.usageId, 0)
+    )
+    const outcomes = await Promise.allSettled(proposals)
 
-        throw error
-      }
-
-      await this.settleTokens(reservation.usageId, error.tokens ?? 0)
-      this.logger.warn("A provider could not write a video's chapters", {
-        videoId,
-        providerId: provider.id,
-        failure: error.failure,
-        error: error.message,
-      })
-
-      throw new DomainError(toDomainError(error.failure))
-    }
-
-    // Without the provider's own count, the reservation is kept.
     await this.settleTokens(
       reservation.usageId,
-      proposal.tokens ?? inputTokens + reservation.maxOutputTokens
+      sumTokensUsed(outcomes, requests, reservation.maxOutputTokens)
     )
 
-    const chapters = toSuggestedChapters(proposal.chapters, {
-      durationSeconds,
-      cueStarts: (cues ?? []).map(({ startSeconds }) => startSeconds),
+    const answers = await Promise.all(proposals).catch((error: unknown) => {
+      throw this.toSuggestionError(error, { videoId, providerId: provider.id })
     })
+    const chapters = toSuggestedChapters(
+      requests.map(({ section }, index) => ({
+        section,
+        chapters: answers[index]!.chapters,
+      })),
+      video.durationSeconds
+    )
 
     if (chapters.length === 0) {
       this.logger.warn("A provider proposed no chapter within the video", {
@@ -140,16 +128,32 @@ export class VideoChapterSuggestionsService {
     return { chapters }
   }
 
+  /** Logs why the provider failed and returns what the member is told; other errors are returned as they are. */
+  private toSuggestionError(
+    error: unknown,
+    context: { videoId: string; providerId: string }
+  ) {
+    if (!(error instanceof ChapterGenerationProviderError)) return error
+
+    this.logger.warn("A provider could not write a video's chapters", {
+      ...context,
+      failure: error.failure,
+      error: error.message,
+    })
+
+    return new DomainError(toChapterGenerationError(error.failure))
+  }
+
   /**
-   * Records what a request used. A failure here is logged rather than
+   * Records what the requests used. A failure here is logged rather than
    * thrown, so the member still gets the provider's answer; the
-   * reservation then stops counting once its request would have timed out.
+   * reservation then stops counting once its requests would have timed out.
    */
   private async settleTokens(usageId: string, tokens: number) {
     try {
       await this.chapterGenerationProvidersService.settleTokens(usageId, tokens)
     } catch (error) {
-      this.logger.error("Could not record the tokens a request used", {
+      this.logger.error("Could not record the tokens a suggestion used", {
         usageId,
         tokens,
         error: toError(error),
@@ -157,23 +161,3 @@ export class VideoChapterSuggestionsService {
     }
   }
 }
-
-const toDomainError = (failure: ChapterGenerationFailure) =>
-  match(failure)
-    .with(
-      CHAPTER_GENERATION_FAILURES.PROVIDER_AUTH,
-      () => CHAPTER_GENERATION_ERRORS.PROVIDER_AUTH_FAILED
-    )
-    .with(
-      CHAPTER_GENERATION_FAILURES.PROVIDER_REJECTED,
-      () => CHAPTER_GENERATION_ERRORS.PROVIDER_REJECTED
-    )
-    .with(
-      CHAPTER_GENERATION_FAILURES.PROVIDER_UNREACHABLE,
-      () => CHAPTER_GENERATION_ERRORS.PROVIDER_UNAVAILABLE
-    )
-    .with(
-      CHAPTER_GENERATION_FAILURES.INVALID_ANSWER,
-      () => CHAPTER_GENERATION_ERRORS.INVALID_ANSWER
-    )
-    .exhaustive()

@@ -26,8 +26,8 @@ export function startChapterGenerationServer() {
       status: 200,
       body: chatCompletionAnswer({
         chapters: [
-          { startSeconds: 0, title: "Welcome" },
-          { startSeconds: 30, title: "Getting started" },
+          { startLine: 1, title: "Welcome" },
+          { startLine: 2, title: "Getting started" },
         ],
       }),
     } as ChapterGenerationAnswer,

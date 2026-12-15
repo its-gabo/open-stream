@@ -10,9 +10,7 @@ import {
   type LanguageModelUsage,
 } from "ai"
 import { match } from "ts-pattern"
-import { z } from "zod"
 import { lookupPublicAddress } from "../../common/network/public-address-lookup.utils"
-import type { AppConfig } from "../../config/app.config"
 import {
   CHAPTER_GENERATION_CONNECTION_TEST_TIMEOUT_MS,
   CHAPTER_GENERATION_FAILURES,
@@ -20,24 +18,14 @@ import {
   CHAPTER_GENERATION_USER_AGENT,
 } from "../constants/chapter-generation.constants"
 import { ChapterGenerationProviderError } from "../errors/chapter-generation-provider.error"
+import { proposedChaptersSchema } from "../schemas/proposed-chapters.schema"
 import type {
   ChapterGenerationClient,
+  ChapterGenerationClientConfig,
   ChapterGenerationEndpoint,
   ChapterProposal,
 } from "../types/chapter-generation.types"
 import { createProviderFetch } from "../utils/provider-fetch.utils"
-
-/** The structured answer the model must give; the API checks it against the video afterwards. */
-const proposedChaptersSchema = z.object({
-  chapters: z.array(
-    z.object({
-      startSeconds: z
-        .number()
-        .describe("Second of the transcript line where the chapter begins"),
-      title: z.string().describe("Short title of the chapter"),
-    })
-  ),
-})
 
 const AUTH_FAILURE_STATUSES = [401, 403]
 /** The provider will refuse the same request again, e.g. an unknown model. */
@@ -51,7 +39,7 @@ const REJECTED_STATUSES = [400, 404, 405, 413, 415, 422]
  * is refused at connection time.
  */
 export class AiSdkChapterGenerationClientService implements ChapterGenerationClient {
-  constructor(private readonly config: AppConfig) {}
+  constructor(private readonly config: ChapterGenerationClientConfig) {}
 
   async proposeChapters(
     endpoint: ChapterGenerationEndpoint,

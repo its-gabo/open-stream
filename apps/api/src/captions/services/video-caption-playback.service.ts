@@ -7,10 +7,8 @@ import type {
 } from "../../libraries/types/libraries.types"
 import { toSignatureQuery } from "../../libraries/utils/library-api.utils"
 import type { VideoCaptionsRepository } from "../repository/video-captions.repository"
-import {
-  assertProcessed,
-  type VideoCaptionsService,
-} from "./video-captions.service"
+import { assertProcessed } from "../utils/processed-video.utils"
+import type { VideoCaptionsService } from "./video-captions.service"
 
 /**
  * Serves caption tracks to players under the library's playback rules: the

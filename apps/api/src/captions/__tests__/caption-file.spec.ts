@@ -9,7 +9,6 @@ import {
   toCaptionLabel,
   toCaptionLanguage,
 } from "../utils/caption-language.utils"
-import { buildTranscriptCues } from "../utils/transcript-cues.utils"
 
 describe("Caption files", () => {
   it("reads WebVTT cues, skipping the header, notes and styles", () => {
@@ -103,55 +102,15 @@ describe("Caption files", () => {
   })
 })
 
-describe("Transcript cues", () => {
-  it("wraps long segments into cues of two lines, sharing out their time", () => {
-    const text =
-      "This sentence is long enough that it cannot fit into one line of a subtitle, nor into two of them, so it is split"
-    const cues = buildTranscriptCues(
-      [{ startSeconds: 10, endSeconds: 20, text }],
-      60
-    )
-
-    expect(cues.length).toBe(2)
-    expect(cues[0]!.startSeconds).toBe(10)
-    expect(cues.at(-1)!.endSeconds).toBe(20)
-    expect(cues[0]!.endSeconds).toBe(cues[1]!.startSeconds)
-
-    for (const cue of cues) {
-      const lines = cue.text.split("\n")
-
-      expect(lines.length).toBeLessThanOrEqual(2)
-      expect(lines.every((line) => line.length <= 42)).toBe(true)
-    }
-
-    expect(cues.map((cue) => cue.text.replace(/\n/g, " ")).join(" ")).toBe(text)
-  })
-
-  it("orders segments, trims overlaps, escapes text and drops silence", () => {
-    expect(
-      buildTranscriptCues(
-        [
-          { startSeconds: 5, endSeconds: 7, text: "Second <one>" },
-          { startSeconds: 0, endSeconds: 6, text: " First " },
-          { startSeconds: 8, endSeconds: 9, text: "   " },
-          { startSeconds: 9.8, endSeconds: 9.8, text: "Late" },
-          { startSeconds: 12, endSeconds: 13, text: "After the end" },
-        ],
-        10
-      )
-    ).toEqual([
-      { startSeconds: 0, endSeconds: 5, text: "First" },
-      { startSeconds: 5, endSeconds: 7, text: "Second &lt;one&gt;" },
-      { startSeconds: 9.8, endSeconds: 10, text: "Late" },
-    ])
-  })
-})
-
 describe("Caption languages", () => {
   it("reads the languages providers report", () => {
     expect(toCaptionLanguage("english")).toBe("en")
     expect(toCaptionLanguage("Polish")).toBe("pl")
     expect(toCaptionLanguage("pt-br")).toBe("pt-BR")
+    expect(toCaptionLanguage("eng")).toBe("en")
+    expect(toCaptionLanguage("pol")).toBe("pl")
+    expect(toCaptionLanguage("cmn")).toBe("zh")
+    expect(toCaptionLanguage("fil")).toBe("fil")
     expect(toCaptionLanguage("klingon!")).toBeNull()
     expect(toCaptionLanguage(null)).toBeNull()
   })

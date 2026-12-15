@@ -131,7 +131,18 @@ export function toCaptionLanguage(reported: string | null | undefined) {
 
   const parsed = captionLanguageSchema.safeParse(reported)
 
-  return parsed.success ? parsed.data : null
+  return parsed.success ? toShortestLanguage(parsed.data) : null
+}
+
+/** `en` for `eng`, which ElevenLabs reports; a language without a two-letter code stays. */
+function toShortestLanguage(language: string) {
+  if (language === "cmn") return "zh"
+
+  try {
+    return new Intl.Locale(language).toString()
+  } catch {
+    return language
+  }
 }
 
 /** The primary subtag, which is what speech recognition services take, e.g. `pt` of `pt-BR`. */

@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ORGANIZATION_ROLES } from "@workspace/shared"
+import {
+  ORGANIZATION_ROLES,
+  TRANSCRIPTION_PROVIDER_KINDS,
+} from "@workspace/shared"
 import {
   Alert,
   AlertDescription,
@@ -42,6 +45,7 @@ import {
   PlugZapIcon,
   PlusIcon,
   Trash2Icon,
+  TriangleAlertIcon,
 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -64,7 +68,7 @@ export const Route = createFileRoute(
     meta: createPageMeta({
       title: "Transcription",
       description:
-        "Connect OpenAI or your own speech-to-text server to turn videos into captions.",
+        "Connect ElevenLabs, OpenAI or your own speech-to-text server to turn videos into captions.",
     }),
   }),
   component: OrganizationTranscriptionRoute,
@@ -134,6 +138,21 @@ function OrganizationTranscriptionRoute() {
                       {t("transcription.create.trigger")}
                     </Button>
                   </div>
+                  {providers?.some(
+                    ({ kind }) => kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI
+                  ) && (
+                    <section className="border-b p-4 sm:p-5">
+                      <Alert>
+                        <TriangleAlertIcon />
+                        <AlertTitle>
+                          {t("transcription.openai_shutdown.title")}
+                        </AlertTitle>
+                        <AlertDescription>
+                          {t("transcription.openai_shutdown.description")}
+                        </AlertDescription>
+                      </Alert>
+                    </section>
+                  )}
                   {match({ isPending, providers })
                     .with({ isPending: true }, () => (
                       <section className="p-4 sm:p-5">

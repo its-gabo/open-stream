@@ -30,10 +30,12 @@ export const CAPTION_LANGUAGE_PATTERN =
   /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/
 
 /**
- * How a transcription provider is reached: OpenAI itself, or any server
- * speaking OpenAI's transcription API, e.g. a Whisper server of one's own.
+ * How a transcription provider is reached: ElevenLabs or OpenAI at their own
+ * address, or any server speaking OpenAI's transcription API, e.g. a Whisper
+ * server of one's own.
  */
 export const TRANSCRIPTION_PROVIDER_KINDS = {
+  ELEVENLABS: "elevenlabs",
   OPENAI: "openai",
   OPENAI_COMPATIBLE: "openai_compatible",
 } as const
@@ -74,7 +76,16 @@ export const TRANSCRIPTION_PROVIDER_LIMITS = {
   MONTHLY_MINUTE_LIMIT_MAX: 1_000_000,
 } as const
 
-/** What OpenAI's API is reached at, and the model that returns the timings captions need. */
+/** What ElevenLabs' API is reached at, and its most accurate model for recordings. */
+export const ELEVENLABS_TRANSCRIPTION_DEFAULTS = {
+  BASE_URL: "https://api.elevenlabs.io/v1",
+  MODEL: "scribe_v3",
+} as const
+
+/**
+ * What OpenAI's API is reached at, and its only model returning the timings
+ * captions need, which it shuts down on February 26, 2027.
+ */
 export const OPENAI_TRANSCRIPTION_DEFAULTS = {
   BASE_URL: "https://api.openai.com/v1",
   MODEL: "whisper-1",

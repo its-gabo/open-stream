@@ -1,5 +1,5 @@
 import {
-  OPENAI_TRANSCRIPTION_DEFAULTS,
+  ELEVENLABS_TRANSCRIPTION_DEFAULTS,
   TRANSCRIPTION_PROVIDER_KINDS,
   TRANSCRIPTION_PROVIDER_LIMITS,
 } from "@workspace/shared"
@@ -14,7 +14,7 @@ import type { TranscriptionProvider } from "@/api/generated-api"
 import type { FormFieldSelectOption } from "@workspace/ui/lib/form-field.types"
 
 /**
- * A provider as the form edits it. OpenAI needs a key when created; a
+ * A provider as the form edits it. ElevenLabs and OpenAI need a key when created; a
  * server of one's own needs its address. When editing, an empty key keeps
  * the saved one.
  */
@@ -60,7 +60,7 @@ export const transcriptionProviderFormSchema = (
         .max(TRANSCRIPTION_PROVIDER_LIMITS.MODEL_MAX_LENGTH)
         .meta({
           label: t("transcription.fields.model"),
-          placeholder: OPENAI_TRANSCRIPTION_DEFAULTS.MODEL,
+          placeholder: ELEVENLABS_TRANSCRIPTION_DEFAULTS.MODEL,
           type: "text",
           autoComplete: "off",
         }),
@@ -72,7 +72,7 @@ export const transcriptionProviderFormSchema = (
           label: t("transcription.fields.api_key"),
           placeholder: isEditing
             ? t("transcription.fields.api_key_keep")
-            : "sk-…",
+            : undefined,
           type: "password",
           autoComplete: "off",
         }),
@@ -108,7 +108,7 @@ export const transcriptionProviderFormSchema = (
       }
 
       if (
-        values.kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI &&
+        values.kind !== TRANSCRIPTION_PROVIDER_KINDS.OPENAI_COMPATIBLE &&
         !isEditing &&
         !values.apiKey
       ) {

@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto"
 import {
   ACTIVITY_ACTIONS,
   VIDEO_CAPTION_LIMITS,
-  VIDEO_PROCESSING_STATUSES,
   WEBHOOK_EVENT_TYPES,
   type VideoCaptionKind,
 } from "@workspace/shared"
@@ -49,6 +48,7 @@ import type {
 } from "../types/captions.types"
 import { toVideoCaptionActivityValues } from "../utils/caption-activity.utils"
 import { buildCaptionVtt, parseCaptionFile } from "../utils/caption-file.utils"
+import { assertProcessed } from "../utils/processed-video.utils"
 
 /** How many of a video's latest transcriptions its caption list shows. */
 const LISTED_TRANSCRIPTIONS = 5
@@ -583,22 +583,6 @@ export class VideoCaptionsService {
       },
       transaction
     )
-  }
-}
-
-/** Tracks belong to processed videos, whose duration their cues must fit. */
-export function assertProcessed(video: VideoRecord) {
-  if (
-    video.processingStatus !== VIDEO_PROCESSING_STATUSES.READY ||
-    video.durationSeconds === null ||
-    !video.sourceObjectKey
-  ) {
-    throw new DomainError(LIBRARY_ERRORS.VIDEO_NOT_READY)
-  }
-
-  return {
-    durationSeconds: video.durationSeconds,
-    sourceObjectKey: video.sourceObjectKey,
   }
 }
 

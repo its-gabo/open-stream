@@ -1,7 +1,5 @@
-import {
-  OPENAI_TRANSCRIPTION_DEFAULTS,
-  VIDEO_CAPTION_SOURCES,
-} from "@workspace/shared"
+import { VIDEO_CAPTION_SOURCES } from "@workspace/shared"
+import { toProviderBaseUrl } from "../utils/transcription-provider.utils"
 import type {
   VideoCaptionRecord,
   VideoTranscriptionRecord,
@@ -60,7 +58,7 @@ export const toTranscriptionProviderDto = (
   id: provider.id,
   name: provider.name,
   kind: provider.kind,
-  baseUrl: provider.baseUrl ?? OPENAI_TRANSCRIPTION_DEFAULTS.BASE_URL,
+  baseUrl: toProviderBaseUrl(provider),
   model: provider.model,
   apiKeyHint: provider.apiKeyHint,
   monthlyMinuteLimit: provider.monthlyMinuteLimit,

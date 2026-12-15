@@ -1,3 +1,4 @@
+import type { z } from "zod"
 import type { Logger } from "../../common/logging/logger"
 import type { ActivityLogService } from "../../activity/services/activity-log.service"
 import type { AppConfig } from "../../config/app.config"
@@ -10,9 +11,16 @@ import type { OutboxService } from "../../outbox/services/outbox.service"
 import type { StorageSecretCipherService } from "../../storage/services/storage-secret-cipher.service"
 import type { ObjectStorage } from "../../storage/types/storage.types"
 import type { WebhookEventsService } from "../../webhooks/services/webhook-events.service"
-import type { VideoTranscriptionFailureReason } from "@workspace/shared"
+import type {
+  TranscriptionProviderKind,
+  VideoTranscriptionFailureReason,
+} from "@workspace/shared"
 import type { TranscriptionProviderRecord } from "../../db/schema"
 import type { OrganizationEnv } from "../../organizations/types/organizations.types"
+import type {
+  elevenLabsTranscriptSchema,
+  whisperTranscriptSchema,
+} from "../schemas/transcription-answers.schemas"
 
 export type CaptionsModuleDependencies = {
   db: Database
@@ -40,29 +48,95 @@ export type CaptionCue = {
   text: string
 }
 
-/** A stretch of speech a provider heard, its text not yet escaped. */
-export type TranscriptSegment = {
+export type TimeRange = {
   startSeconds: number
   endSeconds: number
+}
+
+/** Something said and when, its text not yet escaped. */
+export type TimedText = TimeRange & { text: string }
+
+/** A word with the punctuation written on it. */
+export type TranscriptWord = TimedText & {
+  /** Whether a space comes before it; languages such as Japanese write none. */
+  startsWithSpace: boolean
+}
+
+/** A segment with what Whisper says about how sure it is; null where a server does not tell. */
+export type WhisperSegment = TimedText & {
+  noSpeechProbability: number | null
+  averageLogProbability: number | null
+  compressionRatio: number | null
+}
+
+/** A word of a segment; its time is null while it is not found among the words heard. */
+export type AlignedWord = {
   text: string
+  startsWithSpace: boolean
+  time: TimeRange | null
+}
+
+/** A cue before its times are fitted to reading. */
+export type DraftCue = TimeRange & { lines: string[] }
+
+/** Words said without a long pause, and when speech goes on after them. */
+export type SpokenPassage = {
+  words: TranscriptWord[]
+  nextStartSeconds: number
+}
+
+/** The cheapest way to divide words into cues, by the last of them: where it starts and its lines. */
+export type CueDivision = {
+  cost: number
+  from: number
+  lines: string[]
+}
+
+/** The letters heard, joined, and when each one was said. */
+export type HeardLetters = {
+  letters: string
+  times: TimeRange[]
+}
+
+export type WhisperTranscript = z.infer<typeof whisperTranscriptSchema>
+export type ElevenLabsTranscript = z.infer<typeof elevenLabsTranscriptSchema>
+
+/** How much text a cue may show. */
+export type CaptionLayout = {
+  maxLineLength: number
+  maxCharactersPerSecond: number
 }
 
 export type Transcript = {
   /** As the provider reported it, e.g. `english` or `en`; null when it did not say. */
   language: string | null
-  segments: TranscriptSegment[]
+  words: TranscriptWord[]
 }
 
 /** Where a provider is reached and how, with its API key in the clear. */
 export type TranscriptionEndpoint = {
+  kind: TranscriptionProviderKind
   baseUrl: string
   model: string
   apiKey: string | null
 }
 
+/** What the providers' HTTP client needs of the config. */
+export type TranscriptionHttpConfig = Pick<
+  AppConfig,
+  "TRANSCRIPTION_ALLOW_PRIVATE_ENDPOINTS" | "TRANSCRIPTION_REQUEST_TIMEOUT_MS"
+>
+
 export type TranscriptionAudioFile = {
   path: string
   fileName: string
+}
+
+export type TranscriptionFormField = [name: string, value: string]
+
+export type TranscriptionAnswer = {
+  status: number
+  text: string
 }
 
 export type TranscriptionConnectionTest = {
@@ -72,7 +146,7 @@ export type TranscriptionConnectionTest = {
   isAuthorized: boolean
 }
 
-/** Speaks a provider's HTTP API; one implementation covers OpenAI and servers compatible with it. */
+/** Speaks a provider's HTTP API. */
 export type TranscriptionClient = {
   /** Throws `TranscriptionProviderError` when the provider fails or refuses. */
   transcribeAudio(

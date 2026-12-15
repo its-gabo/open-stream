@@ -125,7 +125,7 @@
       "name": "Wpisz nazwę.",
       "model": "Wpisz model, którego chcesz użyć.",
       "base_url": "Wpisz adres serwera zaczynający się od http:// lub https://.",
-      "api_key": "Wpisz klucz API OpenAI.",
+      "api_key": "Wpisz klucz API.",
       "auto_needs_provider": "Wybierz dostawcę, aby automatycznie transkrybować filmy.",
       "monthly_minute_limit": "Wpisz liczbę całkowitą minut albo zostaw puste, aby nie ustawiać limitu."
     },
@@ -382,7 +382,7 @@
       "transcription_provider.endpoint_not_allowed": "Adres dostawcy musi być publicznym adresem HTTPS.",
       "transcription_provider.limit_reached": "Twoja organizacja ma już maksymalną liczbę dostawców.",
       "transcription_provider.in_use": "Biblioteki wciąż używają tego dostawcy. Najpierw wybierz dla nich innego.",
-      "transcription_provider.api_key_required": "OpenAI wymaga klucza API.",
+      "transcription_provider.api_key_required": "Ten dostawca wymaga klucza API.",
       "video.chapter_generation.not_configured": "Ta biblioteka nie ma dostawcy generowania rozdziałów. Poproś właściciela organizacji o wybranie go w ustawieniach biblioteki.",
       "video.chapter_generation.no_speech": "Ta ścieżka napisów nie zawiera słów, z których można utworzyć rozdziały.",
       "video.chapter_generation.provider_auth_failed": "Dostawca generowania rozdziałów odrzucił klucz API. Poproś właściciela organizacji o jego sprawdzenie.",
@@ -1752,11 +1752,11 @@
     "owner_only_title": "Tylko właściciel może zarządzać dostawcami transkrypcji",
     "owner_only_description": "Dostawcy przechowują klucze API, więc widzi je i zmienia tylko właściciel organizacji.",
     "title": "Dostawcy transkrypcji",
-    "description": "Połącz OpenAI albo własny serwer zamiany mowy na tekst zgodny z API OpenAI i wybierz go w dowolnej bibliotece, aby zamieniać filmy w napisy.",
+    "description": "Połącz ElevenLabs, OpenAI albo własny serwer zamiany mowy na tekst zgodny z API OpenAI i wybierz go w dowolnej bibliotece, aby zamieniać filmy w napisy.",
     "key_hint": "klucz …{{hint}}",
     "empty": {
       "title": "Brak dostawców",
-      "description": "Połącz OpenAI kluczem API albo wskaż własny serwer Whisper."
+      "description": "Połącz ElevenLabs kluczem API albo wskaż własny serwer Whisper."
     },
     "columns": {
       "name": "Nazwa",
@@ -1789,6 +1789,11 @@
       "unreachable": "Nie udało się połączyć z dostawcą."
     },
     "kinds": {
+      "elevenlabs": {
+        "label": "ElevenLabs",
+        "short": "ElevenLabs",
+        "description": "Transkrybuj za pomocą ElevenLabs Scribe, rozliczanego na Twoim koncie ElevenLabs."
+      },
       "openai": {
         "label": "OpenAI",
         "short": "OpenAI",
@@ -1812,7 +1817,8 @@
       "no_limit": "Bez limitu"
     },
     "hints": {
-      "openai": "Użyj whisper-1: zwraca czasy, których potrzebują napisy. Klucze są szyfrowane i nigdy więcej nie są pokazywane.",
+      "elevenlabs": "Użyj scribe_v3, aby uzyskać najdokładniejszy tekst i czasy. Klucz API musi mieć dostęp do zamiany mowy na tekst. Klucze są szyfrowane i nigdy więcej nie są pokazywane.",
+      "openai": "OpenAI wyłącza whisper-1 26 lutego 2027, a jego nowsze modele nie zwracają czasów, których potrzebują napisy. Na dłużej wybierz ElevenLabs albo własny serwer.",
       "openai_compatible": "Wpisz adres, pod którym jest /audio/transcriptions, zwykle zakończony na /v1. Klucz API jest opcjonalny.",
       "address_changed": "Zmiana adresu usuwa zapisany klucz API. Wpisz go ponownie, jeśli nowy serwer go wymaga.",
       "monthly_limit": "Ogranicza liczbę minut dźwięku wysyłanych do tego dostawcy w każdym miesiącu kalendarzowym. Film liczy się całą długością od chwili zlecenia transkrypcji; nieudane transkrypcje się nie liczą. Zlecenia, które przekroczyłyby limit, są odrzucane, a automatyczne transkrypcje oznaczane jako nieudane. Zostaw puste, aby nie ustawiać limitu."
@@ -1820,6 +1826,10 @@
     "usage": {
       "with_limit": "{{used}} / {{limit}} min",
       "without_limit": "{{used}} min · bez limitu"
+    },
+    "openai_shutdown": {
+      "title": "Transkrypcja OpenAI przestanie działać 26 lutego 2027",
+      "description": "Tego dnia OpenAI wyłącza whisper-1, a jego nowsze modele nie zwracają czasów, których potrzebują napisy. Połącz ElevenLabs albo własny serwer i wybierz go w bibliotekach, które używają OpenAI. Istniejące napisy zostaną."
     }
   },
   "chapter_generation": {

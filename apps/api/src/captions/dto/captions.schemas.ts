@@ -138,7 +138,7 @@ export const transcriptionProviderDtoSchema = z
     id: z.uuid(),
     name: z.string(),
     kind: transcriptionProviderKindSchema,
-    /** Where requests go; OpenAI's own address for OpenAI. */
+    /** Where requests go; the service's own address for ElevenLabs and OpenAI. */
     baseUrl: z.url(),
     model: z.string(),
     /** Last characters of the API key; null when it has none. */

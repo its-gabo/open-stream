@@ -1,6 +1,5 @@
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema"
 import {
-  OPENAI_TRANSCRIPTION_DEFAULTS,
   TRANSCRIPTION_PROVIDER_KINDS,
   TRANSCRIPTION_PROVIDER_LIMITS,
 } from "@workspace/shared"
@@ -15,10 +14,12 @@ import {
 } from "@workspace/ui/components/dialog"
 import { FormFieldRenderer } from "@workspace/ui/components/form-field-renderer"
 import { LoaderCircleIcon, SaveIcon } from "lucide-react"
+import { useEffect } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { match } from "ts-pattern"
 
+import { DEFAULT_TRANSCRIPTION_MODELS } from "../transcription.constants"
 import { transcriptionProviderFormSchema } from "../transcription.schemas"
 
 import type { TranscriptionProvider } from "@/api/generated-api"
@@ -37,7 +38,7 @@ type TranscriptionProviderFormDialogProps = {
   onOpenChange: (open: boolean) => void
 }
 
-/** Connects OpenAI or a server of one's own, or edits a provider; the form is reset each time the dialog opens. */
+/** Connects ElevenLabs, OpenAI or a server of one's own, or edits a provider; the form is reset each time the dialog opens. */
 export function TranscriptionProviderFormDialog({
   organizationSlug,
   provider,
@@ -77,13 +78,15 @@ function TranscriptionProviderForm({
     resolver: standardSchemaResolver(schema),
     mode: "onChange",
     defaultValues: {
-      kind: provider?.kind ?? TRANSCRIPTION_PROVIDER_KINDS.OPENAI,
+      kind: provider?.kind ?? TRANSCRIPTION_PROVIDER_KINDS.ELEVENLABS,
       name: provider?.name ?? "",
       baseUrl:
         provider?.kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI_COMPATIBLE
           ? provider.baseUrl
           : "",
-      model: provider?.model ?? OPENAI_TRANSCRIPTION_DEFAULTS.MODEL,
+      model:
+        provider?.model ??
+        DEFAULT_TRANSCRIPTION_MODELS[TRANSCRIPTION_PROVIDER_KINDS.ELEVENLABS],
       apiKey: "",
       monthlyMinuteLimit: toUsageLimitInput(
         provider?.monthlyMinuteLimit ?? null
@@ -92,6 +95,16 @@ function TranscriptionProviderForm({
   })
   const kind = useWatch({ control: form.control, name: "kind" })
   const baseUrl = useWatch({ control: form.control, name: "baseUrl" })
+
+  // Another kind suggests another model, unless one was typed.
+  useEffect(() => {
+    const suggestions = Object.values(DEFAULT_TRANSCRIPTION_MODELS)
+
+    if (isEditing || !suggestions.includes(form.getValues("model"))) return
+
+    form.setValue("model", DEFAULT_TRANSCRIPTION_MODELS[kind])
+  }, [form, isEditing, kind])
+
   // The API drops a saved key when the address changes, so it never reaches another server.
   const isSavedKeyDropped =
     provider?.kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI_COMPATIBLE &&
@@ -140,6 +153,13 @@ function TranscriptionProviderForm({
     return {
       providerId: null,
       payload: match(values.kind)
+        .with(TRANSCRIPTION_PROVIDER_KINDS.ELEVENLABS, (elevenLabs) => ({
+          kind: elevenLabs,
+          name: values.name,
+          model: values.model,
+          apiKey: apiKey ?? "",
+          monthlyMinuteLimit,
+        }))
         .with(TRANSCRIPTION_PROVIDER_KINDS.OPENAI, (openAi) => ({
           kind: openAi,
           name: values.name,
@@ -183,9 +203,7 @@ function TranscriptionProviderForm({
         fields={fields}
       />
       <p className="text-xs text-muted-foreground">
-        {kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI
-          ? t("transcription.hints.openai")
-          : t("transcription.hints.openai_compatible")}
+        {t(`transcription.hints.${kind}`)}
       </p>
       <p className="text-xs text-muted-foreground">
         {t("transcription.hints.monthly_limit")}

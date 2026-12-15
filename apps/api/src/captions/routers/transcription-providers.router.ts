@@ -115,7 +115,7 @@ export function createTranscriptionProvidersRouter({
               tags: [OPENAPI_TAGS.TRANSCRIPTION_PROVIDERS],
               operationId: "createTranscriptionProvider",
               summary:
-                "Connect OpenAI, or a server of your own speaking OpenAI's transcription API",
+                "Connect ElevenLabs, OpenAI, or a server of your own speaking OpenAI's transcription API",
               responses: {
                 201: describeJsonResponse(
                   "Transcription provider created",

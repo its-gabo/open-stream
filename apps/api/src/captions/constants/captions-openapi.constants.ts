@@ -105,7 +105,7 @@ export const VIDEO_CAPTION_ROUTE_ERROR_DESCRIPTIONS = {
     403: `${OWNER_REQUIRED}, or the origin is not allowed`,
     404: PROVIDER_NOT_FOUND,
     409: "Libraries still use the provider",
-    422: "Validation failed, the provider's address is not allowed, or OpenAI was left without a key",
+    422: "Validation failed, the provider's address is not allowed, or a provider needing a key was left without one",
     423: PENDING_DELETION,
     429: API_ERROR_RESPONSE_DESCRIPTIONS.RATE_LIMITED,
   },

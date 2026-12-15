@@ -120,6 +120,13 @@
       "when": 1795515300490,
       "tag": "0016_add_api_key_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797360777455,
+      "tag": "0017_add_elevenlabs_transcription",
+      "breakpoints": true
     }
   ]
 }

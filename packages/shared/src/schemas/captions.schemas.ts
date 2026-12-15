@@ -87,13 +87,20 @@ const providerApiKeySchema = z
   .max(TRANSCRIPTION_PROVIDER_LIMITS.API_KEY_MAX_LENGTH)
 
 /**
- * A transcription provider. OpenAI needs an API key and is always reached
- * at its own address; a compatible server needs its `baseUrl`, and a key
- * only when it asks for one.
+ * A transcription provider. ElevenLabs and OpenAI need an API key and are
+ * always reached at their own address; a compatible server needs its
+ * `baseUrl`, and a key only when it asks for one.
  */
 export const transcriptionProviderCreateInputSchema = z.discriminatedUnion(
   "kind",
   [
+    z.object({
+      kind: z.literal(TRANSCRIPTION_PROVIDER_KINDS.ELEVENLABS),
+      name: providerNameSchema,
+      model: providerModelSchema,
+      apiKey: providerApiKeySchema,
+      monthlyMinuteLimit: monthlyMinuteLimitSchema.default(null),
+    }),
     z.object({
       kind: z.literal(TRANSCRIPTION_PROVIDER_KINDS.OPENAI),
       name: providerNameSchema,

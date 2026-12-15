@@ -1168,7 +1168,7 @@
       },
       "TranscriptionProviderKind": {
         "type": "string",
-        "enum": ["openai", "openai_compatible"]
+        "enum": ["elevenlabs", "openai", "openai_compatible"]
       },
       "TranscriptionProviderSuccessResponse": {
         "type": "object",
@@ -1195,6 +1195,44 @@
       },
       "TranscriptionProviderCreateBody": {
         "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "elevenlabs"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "apiKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "monthlyMinuteLimit": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["kind", "name", "model", "apiKey"]
+          },
           {
             "type": "object",
             "properties": {
@@ -8498,7 +8536,7 @@
       "post": {
         "operationId": "createTranscriptionProvider",
         "tags": ["Transcription providers"],
-        "summary": "Connect OpenAI, or a server of your own speaking OpenAI's transcription API",
+        "summary": "Connect ElevenLabs, OpenAI, or a server of your own speaking OpenAI's transcription API",
         "responses": {
           "201": {
             "description": "Transcription provider created",
@@ -8660,7 +8698,7 @@
             }
           },
           "422": {
-            "description": "Validation failed, the provider's address is not allowed, or OpenAI was left without a key",
+            "description": "Validation failed, the provider's address is not allowed, or a provider needing a key was left without one",
             "content": {
               "application/json": {
                 "schema": {
@@ -8777,7 +8815,7 @@
             }
           },
           "422": {
-            "description": "Validation failed, the provider's address is not allowed, or OpenAI was left without a key",
+            "description": "Validation failed, the provider's address is not allowed, or a provider needing a key was left without one",
             "content": {
               "application/json": {
                 "schema": {
@@ -8886,7 +8924,7 @@
             }
           },
           "422": {
-            "description": "Validation failed, the provider's address is not allowed, or OpenAI was left without a key",
+            "description": "Validation failed, the provider's address is not allowed, or a provider needing a key was left without one",
             "content": {
               "application/json": {
                 "schema": {

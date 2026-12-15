@@ -1,6 +1,5 @@
 import {
   ACTIVITY_ACTIONS,
-  OPENAI_TRANSCRIPTION_DEFAULTS,
   TRANSCRIPTION_PROVIDER_KINDS,
   TRANSCRIPTION_PROVIDER_LIMITS,
 } from "@workspace/shared"
@@ -15,6 +14,7 @@ import type { DatabaseExecutor, Transaction } from "../../db/database.types"
 import type { TranscriptionProviderRecord } from "../../db/schema"
 import type { OrganizationAccess } from "../../organizations/types/organizations.types"
 import type { StorageSecretCipherService } from "../../storage/services/storage-secret-cipher.service"
+import { PROVIDER_API_KEY_HINT_LENGTH } from "../constants/transcription-client.constants"
 import { toTranscriptionProviderDto } from "../dto/captions.dto.mappers"
 import type {
   TranscriptionProviderCreateBody,
@@ -26,17 +26,16 @@ import type {
   TranscriptionClient,
   TranscriptionEndpoint,
 } from "../types/captions.types"
+import { toProviderBaseUrl } from "../utils/transcription-provider.utils"
 import {
   toTranscriptionProviderActivityValues,
   transcriptionProviderActivityResource,
 } from "../utils/caption-activity.utils"
 
-/** Last characters of an API key shown to owners. */
-const API_KEY_HINT_LENGTH = 4
-
 /**
  * Speech-to-text services an organization connects once and assigns to any
- * of its libraries: OpenAI, or a server of its own speaking OpenAI's API.
+ * of its libraries: ElevenLabs, OpenAI, or a server of its own speaking
+ * OpenAI's API.
  * API keys are stored encrypted and never returned.
  */
 export class TranscriptionProvidersService {
@@ -181,7 +180,7 @@ export class TranscriptionProvidersService {
   }
 
   /**
-   * The kind stays; OpenAI keeps its own address and always has a key. A
+   * The kind stays; ElevenLabs and OpenAI keep their own address and always have a key. A
    * saved key is never sent to a new address: changing the address removes
    * it unless the update brings a key along.
    */
@@ -190,9 +189,10 @@ export class TranscriptionProvidersService {
     actor: ActivityActor,
     input: TranscriptionProviderUpdateBody
   ) {
-    const isOpenAi = provider.kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI
+    const isOwnServer =
+      provider.kind === TRANSCRIPTION_PROVIDER_KINDS.OPENAI_COMPATIBLE
 
-    if (isOpenAi && input.apiKey === null) {
+    if (!isOwnServer && input.apiKey === null) {
       throw new DomainError(VIDEO_CAPTION_ERRORS.PROVIDER_API_KEY_REQUIRED)
     }
 
@@ -207,7 +207,7 @@ export class TranscriptionProvidersService {
         if (!locked)
           throw new DomainError(VIDEO_CAPTION_ERRORS.PROVIDER_NOT_FOUND)
 
-        const baseUrl = isOpenAi ? null : (input.baseUrl ?? locked.baseUrl)
+        const baseUrl = isOwnServer ? (input.baseUrl ?? locked.baseUrl) : null
         const isAddressChanged = baseUrl !== locked.baseUrl
 
         if (baseUrl && isAddressChanged) {
@@ -318,7 +318,8 @@ export class TranscriptionProvidersService {
   /** Where and how to reach the provider, its key decrypted. */
   toEndpoint(provider: TranscriptionProviderRecord): TranscriptionEndpoint {
     return {
-      baseUrl: provider.baseUrl ?? OPENAI_TRANSCRIPTION_DEFAULTS.BASE_URL,
+      kind: provider.kind,
+      baseUrl: toProviderBaseUrl(provider),
       model: provider.model,
       apiKey: provider.apiKey
         ? this.storageSecretCipherService.decrypt(provider.apiKey)
@@ -365,7 +366,7 @@ export class TranscriptionProvidersService {
   private encryptApiKey(apiKey: string | null) {
     return apiKey
       ? {
-          apiKeyHint: apiKey.slice(-API_KEY_HINT_LENGTH),
+          apiKeyHint: apiKey.slice(-PROVIDER_API_KEY_HINT_LENGTH),
           apiKey: this.storageSecretCipherService.encrypt(apiKey),
         }
       : { apiKeyHint: null, apiKey: null }

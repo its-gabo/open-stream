@@ -87,11 +87,12 @@ export class ChapterGenerationProvidersService {
   }
 
   /**
-   * Holds the provider's monthly limit for one request: `inputTokens`, and
-   * room for the answer up to `CHAPTER_GENERATION_MAX_OUTPUT_TOKENS`, or as
-   * much as the limit leaves. Requests made meanwhile cannot pass the limit
-   * together. Refused when the limit leaves less than
-   * `CHAPTER_GENERATION_MIN_OUTPUT_TOKENS` for the answer.
+   * Holds the provider's monthly limit for one video's chapters:
+   * `inputTokens`, and room for each of `answerCount` answers up to
+   * `CHAPTER_GENERATION_MAX_OUTPUT_TOKENS`, or as much as the limit leaves.
+   * Requests made meanwhile cannot pass the limit together. Refused when
+   * the limit leaves less than `CHAPTER_GENERATION_MIN_OUTPUT_TOKENS` for
+   * an answer.
    */
   async reserveTokens(
     provider: ChapterGenerationProviderRecord,
@@ -99,6 +100,7 @@ export class ChapterGenerationProvidersService {
       videoId: string
       requestedById: string | null
       inputTokens: number
+      answerCount: number
     }
   ): Promise<TokenReservation> {
     return this.chapterGenerationProvidersRepository.transaction(
@@ -124,7 +126,7 @@ export class ChapterGenerationProvidersService {
               ))
         const maxOutputTokens = Math.min(
           CHAPTER_GENERATION_MAX_OUTPUT_TOKENS,
-          remaining - request.inputTokens
+          Math.floor((remaining - request.inputTokens) / request.answerCount)
         )
 
         if (maxOutputTokens < CHAPTER_GENERATION_MIN_OUTPUT_TOKENS) {
@@ -139,7 +141,8 @@ export class ChapterGenerationProvidersService {
               videoId: request.videoId,
               model: locked.model,
               requestedById: request.requestedById,
-              tokens: request.inputTokens + maxOutputTokens,
+              tokens:
+                request.inputTokens + maxOutputTokens * request.answerCount,
             },
             transaction
           )

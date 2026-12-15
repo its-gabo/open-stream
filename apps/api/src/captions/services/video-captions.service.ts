@@ -374,6 +374,8 @@ export class VideoCaptionsService {
     const file = await this.readCaptionFile(library.id, caption)
 
     return {
+      title: video.title,
+      description: video.description,
       durationSeconds,
       cues: parseCaptionFile(
         await new Response(file.body).text(),

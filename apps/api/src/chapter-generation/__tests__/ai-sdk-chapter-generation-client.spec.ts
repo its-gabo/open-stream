@@ -5,12 +5,11 @@ import { createTestConfig } from "../../../test/helpers/test-app"
 import { CHAPTER_GENERATION_FAILURES } from "../constants/chapter-generation.constants"
 import { ChapterGenerationProviderError } from "../errors/chapter-generation-provider.error"
 import { AiSdkChapterGenerationClientService } from "../services/ai-sdk-chapter-generation-client.service"
-import { buildChapterPrompt } from "../utils/chapter-prompt.utils"
 
 const CHAPTERS = {
   chapters: [
-    { startSeconds: 0, title: "Welcome" },
-    { startSeconds: 40, title: "Setup" },
+    { startLine: 1, title: "Welcome" },
+    { startLine: 2, title: "Setup" },
   ],
 }
 
@@ -39,13 +38,7 @@ describe("AiSdkChapterGenerationClientService", () => {
   let answer: { status: number; body: unknown }
   let baseUrl: string
   const client = new AiSdkChapterGenerationClientService(createTestConfig())
-  const prompt = buildChapterPrompt(
-    [
-      { startSeconds: 0, text: "Hello" },
-      { startSeconds: 40, text: "Let's set things up" },
-    ],
-    90
-  )
+  const prompt = "[2] (0:40) Let's set things up"
 
   beforeEach(() => {
     received = []
@@ -81,9 +74,7 @@ describe("AiSdkChapterGenerationClientService", () => {
     expect(request!.body.text).toMatchObject({
       format: { type: "json_schema", name: "video_chapters" },
     })
-    expect(JSON.stringify(request!.body.input)).toContain(
-      "[40] Let's set things up"
-    )
+    expect(JSON.stringify(request!.body.input)).toContain(prompt)
   })
 
   it("reports an answer that is not chapters in the shape asked for", async () => {

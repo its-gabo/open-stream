@@ -2,6 +2,7 @@ import type {
   ChapterGenerationProviderKind,
   VideoChapter,
 } from "@workspace/shared"
+import type { z } from "zod"
 import type { ActivityLogService } from "../../activity/services/activity-log.service"
 import type { VideoCaptionsService } from "../../captions/services/video-captions.service"
 import type { Logger } from "../../common/logging/logger"
@@ -12,6 +13,7 @@ import type { ChapterGenerationProviderRecord } from "../../db/schema"
 import type { OrganizationEnv } from "../../organizations/types/organizations.types"
 import type { StorageSecretCipherService } from "../../storage/services/storage-secret-cipher.service"
 import type { CHAPTER_GENERATION_FAILURES } from "../constants/chapter-generation.constants"
+import type { proposedChaptersSchema } from "../schemas/proposed-chapters.schema"
 
 export type ChapterGenerationModuleDependencies = {
   db: Database
@@ -32,16 +34,52 @@ export type ChapterGenerationEndpoint = {
   apiKey: string | null
 }
 
-/** One stretch of what is said in a video, as a line of the transcript a model reads. */
-export type TranscriptLine = {
-  startSeconds: number
-  text: string
+/** What a model is told about a video besides its transcript. */
+export type ChapteredVideo = {
+  title: string
+  description: string | null
+  durationSeconds: number
 }
 
-/** A chapter as a model proposes it, not yet checked against the video. */
-export type ProposedChapter = {
+/** A sentence said in a video, as a line of the transcript a model reads. */
+export type TranscriptSentence = {
+  /** Its place in the whole transcript, from 1. */
+  id: number
   startSeconds: number
-  title: string
+  text: string
+  /** The silence before it; null unless it is a long one. */
+  pauseBeforeSeconds: number | null
+}
+
+/** The part of a transcript one request is about. */
+export type TranscriptSection = {
+  /** Its own sentences, and some of its neighbors' for context. */
+  sentences: TranscriptSentence[]
+  /** Its own sentences are those from this one to `lastSentenceId`. */
+  firstSentenceId: number
+  lastSentenceId: number
+  /** Its place among the sections, from 1. */
+  number: number
+  sectionCount: number
+}
+
+export type ChapterRequest = {
+  section: TranscriptSection
+  prompt: string
+  inputTokens: number
+}
+
+export type ChapterCountRange = { min: number; max: number }
+
+/** A chapter as a model proposes it, not yet checked against the transcript. */
+export type ProposedChapter = z.infer<
+  typeof proposedChaptersSchema
+>["chapters"][number]
+
+/** What a model proposed for one section. */
+export type SectionChapters = {
+  section: TranscriptSection
+  chapters: ProposedChapter[]
 }
 
 /** What a model answered, and the tokens it used as the provider counted them. */
@@ -76,6 +114,13 @@ export type ChapterGenerationClient = {
   ): Promise<ChapterGenerationConnectionTest>
 }
 
+/** The settings a provider's HTTP client needs. */
+export type ChapterGenerationClientConfig = Pick<
+  AppConfig,
+  | "CHAPTER_GENERATION_REQUEST_TIMEOUT_MS"
+  | "CHAPTER_GENERATION_ALLOW_PRIVATE_ENDPOINTS"
+>
+
 export type ChapterGenerationFailure = ValueOf<
   typeof CHAPTER_GENERATION_FAILURES
 >
@@ -88,7 +133,7 @@ export type TokenUsageWindow = {
   unsettledSince: Date
 }
 
-/** A request's hold on its provider's monthly limit, and the longest answer it may get. */
+/** A hold on a provider's monthly limit, and the longest each answer may be. */
 export type TokenReservation = {
   usageId: string
   maxOutputTokens: number
